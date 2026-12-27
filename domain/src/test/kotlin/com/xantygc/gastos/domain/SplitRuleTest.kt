@@ -1,0 +1,128 @@
+package com.xantygc.gastos.domain
+
+import kotlin.math.abs
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class SplitRuleTest {
+    @Test
+    fun `10 euros entre tres dan el centimo sobrante a quien pago`() {
+        val rule = SplitRule.Equal(setOf(ana, luis, marta))
+
+        assertEquals(
+            mapOf(ana to Cents(333), luis to Cents(334), marta to Cents(333)),
+            rule.sharesOf(Cents(1000), payers = setOf(luis)),
+        )
+    }
+
+    @Test
+    fun `43,21 euros al 50 por ciento son 21,61 y 21,60`() {
+        val rule = SplitRule.Percent(mapOf(ana to 5000, luis to 5000))
+
+        assertEquals(
+            mapOf(ana to Cents(2160), luis to Cents(2161)),
+            rule.sharesOf(Cents(4321), payers = setOf(luis)),
+        )
+    }
+
+    @Test
+    fun `el mayor resto manda sobre quien pago`() {
+        // 1,01 € al 60/40: 60,6 y 40,4 céntimos.
+        val rule = SplitRule.Percent(mapOf(ana to 6000, luis to 4000))
+
+        assertEquals(
+            mapOf(ana to Cents(61), luis to Cents(40)),
+            rule.sharesOf(Cents(101), payers = setOf(luis)),
+        )
+    }
+
+    @Test
+    fun `si quien pago no participa, el empate se resuelve igual en cualquier orden`() {
+        val expected = mapOf(ana to Cents(51), luis to Cents(50))
+
+        assertEquals(expected, SplitRule.Equal(setOf(ana, luis)).sharesOf(Cents(101), setOf(marta)))
+        assertEquals(expected, SplitRule.Equal(setOf(luis, ana)).sharesOf(Cents(101), setOf(marta)))
+    }
+
+    @Test
+    fun `un participante con el 0 por ciento nunca recibe centimos sobrantes`() {
+        val rule = SplitRule.Percent(mapOf(ana to 3333, luis to 6667, marta to 0))
+
+        assertEquals(Cents.ZERO, rule.sharesOf(Cents(1), payers = setOf(marta)).getValue(marta))
+    }
+
+    @Test
+    fun `los importes exactos se respetan`() {
+        val amounts = mapOf(ana to Cents(700), luis to Cents(300))
+
+        assertEquals(amounts, SplitRule.Exact(amounts).sharesOf(Cents(1000), setOf(ana)))
+    }
+
+    @Test
+    fun `indica cuanto falta o sobra`() {
+        assertEquals(
+            SplitError.PercentMismatch(missing = 1000),
+            SplitRule.Percent(mapOf(ana to 5000, luis to 4000)).validate(Cents(1000)),
+        )
+        assertEquals(
+            SplitError.AmountMismatch(missing = Cents(-50)),
+            SplitRule.Exact(mapOf(ana to Cents(1050))).validate(Cents(1000)),
+        )
+    }
+
+    @Test
+    fun `rechaza totales, participantes y cuotas no validos`() {
+        val equal = SplitRule.Equal(setOf(ana, luis))
+        assertEquals(SplitError.InvalidTotal, equal.validate(Cents.ZERO))
+        assertEquals(SplitError.InvalidTotal, equal.validate(Cents(-1)))
+        assertEquals(SplitError.InvalidTotal, equal.validate(Cents.MAX_AMOUNT + Cents(1)))
+        assertNull(equal.validate(Cents.MAX_AMOUNT))
+
+        assertEquals(SplitError.NoParticipants, SplitRule.Equal(emptySet()).validate(Cents(1)))
+        assertEquals(SplitError.NoParticipants, SplitRule.Percent(emptyMap()).validate(Cents(1)))
+        assertEquals(SplitError.NoParticipants, SplitRule.Exact(emptyMap()).validate(Cents(1)))
+
+        assertEquals(
+            SplitError.ShareOutOfRange,
+            SplitRule.Percent(mapOf(ana to 11_000, luis to -1000)).validate(Cents(1000)),
+        )
+        assertEquals(
+            SplitError.ShareOutOfRange,
+            SplitRule.Exact(mapOf(ana to Cents(1100), luis to Cents(-100))).validate(Cents(1000)),
+        )
+        assertFailsWith<IllegalArgumentException> { equal.sharesOf(Cents.ZERO, setOf(ana)) }
+    }
+
+    @Test
+    fun `con casos aleatorios las cuotas suman el total y se desvian menos de un centimo`() {
+        val random = Random(20261227)
+        repeat(20_000) {
+            val members = List(random.nextInt(1, 9)) { MemberId("m$it") }
+            val total = Cents(random.nextLong(1, Cents.MAX_AMOUNT.value + 1))
+            val weights = random.basisPoints(members)
+            val payers = setOf(members.random(random))
+
+            val equal = SplitRule.Equal(members.toSet()).sharesOf(total, payers)
+            val percent = SplitRule.Percent(weights).sharesOf(total, payers)
+
+            assertEquals(total, equal.values.sum())
+            assertTrue(equal.values.maxOf { it.value } - equal.values.minOf { it.value } <= 1)
+            assertEquals(total, percent.values.sum())
+            percent.forEach { (member, share) ->
+                val error = share.value * SplitRule.Percent.WHOLE - total.value * weights.getValue(member)
+                assertTrue(abs(error) < SplitRule.Percent.WHOLE, "total=$total pesos=$weights")
+            }
+        }
+    }
+}
+
+/** Porcentajes aleatorios que suman exactamente el 100 %. */
+fun Random.basisPoints(members: List<MemberId>): Map<MemberId, Int> {
+    val cuts = List(members.size - 1) { nextInt(0, SplitRule.Percent.WHOLE + 1) }.sorted()
+    val limits = listOf(0) + cuts + SplitRule.Percent.WHOLE
+    return members.mapIndexed { i, member -> member to limits[i + 1] - limits[i] }.toMap()
+}

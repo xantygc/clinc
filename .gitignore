@@ -1,0 +1,13 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Firmas y credenciales: nunca en el repositorio
+*.jks
+*.keystore
+keystore.properties
+google-services.json
