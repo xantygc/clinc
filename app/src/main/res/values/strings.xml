@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El nombre de la app (app_name) se define en gradle.properties. -->
+<resources>
+    <string name="home_settled">Estáis en paz</string>
+    <string name="home_unsettled">Hay cuentas pendientes</string>
+</resources>
