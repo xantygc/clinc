@@ -31,6 +31,10 @@ Reglas de cálculo (probadas en `domain/src/test`): los importes son céntimos e
 
 También se puede abrir la carpeta en Android Studio y ejecutar la configuración `app`.
 
+## Publicar en Google Play
+
+El paquete de release (`./gradlew bundleRelease`), los iconos, los gráficos de la ficha y la lista de pasos pendientes están en [`store/PLAY_STORE.md`](store/PLAY_STORE.md).
+
 ## Cambiar el nombre o el identificador
 
 Ambos viven en un único sitio, `gradle.properties`:

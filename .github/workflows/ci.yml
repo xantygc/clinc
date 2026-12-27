@@ -31,5 +31,5 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0"
 
-      - name: Tests unitarios, lint y APK de depuración
-        run: ./gradlew test lintDebug assembleDebug --console=plain
+      - name: Tests unitarios, lint, APK de depuración y paquete de release
+        run: ./gradlew test lintDebug assembleDebug bundleRelease --console=plain

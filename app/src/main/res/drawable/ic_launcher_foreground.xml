@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Icono provisional: dos monedas. -->
+<!-- Dos monedas que chocan («clinc!»). Zona segura del icono adaptable: círculo central de 66 dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -7,8 +7,15 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M30,54a16,16 0,1 0,32 0a16,16 0,1 0,-32 0" />
+        android:pathData="M31,62a15,15 0,1 0,30 0a15,15 0,1 0,-30 0" />
     <path
         android:fillColor="#FFCA28"
-        android:pathData="M46,54a16,16 0,1 0,32 0a16,16 0,1 0,-32 0" />
+        android:strokeColor="#00695C"
+        android:strokeWidth="3"
+        android:pathData="M49,52a15,15 0,1 0,30 0a15,15 0,1 0,-30 0" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M54,31L57,37M64,28L64,35M74,31L71,37" />
 </vector>
