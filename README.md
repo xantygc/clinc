@@ -41,7 +41,7 @@ Ambos viven en un único sitio, `gradle.properties`:
 
 ```properties
 gastos.appName=Clinc!
-gastos.applicationId=com.xantygc.clinc
+gastos.applicationId=io.github.xantygc.clinc
 ```
 
 El paquete del código (`com.xantygc.gastos`) no lleva la marca a propósito. El `applicationId` pasa a ser definitivo con la primera subida a Google Play, y el nombre «Clinc!» aún no tiene la marca comprobada.
