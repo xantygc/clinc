@@ -141,6 +141,28 @@ class AppFlowTest {
         screenshot("10-historial-del-grupo")
     }
 
+    @Test
+    fun `el resumen mensual suma los gastos del mes por categoria y por persona`() {
+        createGroup()
+        addExpense("10", "Pan")
+        addExpense("20", "Cine")
+        compose.onNodeWithText("Cine").performClick()
+        waitFor("Importe")
+        compose.onNodeWithText("Ocio").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar").performClick()
+        waitFor("Luis te debe 15,00 €")
+
+        compose.onNodeWithText("Casa").performClick()
+        waitFor("Resumen mensual").performClick()
+        waitFor("30,00 €")
+        waitFor("2 gastos")
+        waitFor("20,00 € · 67 %")
+        waitFor("10,00 € · 33 %")
+        waitFor("Pagó 30,00 € · le tocaban 15,00 €")
+        waitFor("Pagó 0,00 € · le tocaban 15,00 €")
+        screenshot("11-resumen-mensual")
+    }
+
     private fun createGroup() {
         waitFor("Crear grupo").performClick()
         waitFor("Guardar").assertIsNotEnabled()

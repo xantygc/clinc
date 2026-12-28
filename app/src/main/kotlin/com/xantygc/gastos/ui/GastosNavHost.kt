@@ -43,6 +43,7 @@ import com.xantygc.gastos.ui.history.HistoryScreen
 import com.xantygc.gastos.ui.home.HomeActions
 import com.xantygc.gastos.ui.home.HomeScreen
 import com.xantygc.gastos.ui.home.SharingActions
+import com.xantygc.gastos.ui.summary.SummaryScreen
 import com.xantygc.gastos.ui.payment.PaymentScreen
 import com.xantygc.gastos.ui.payment.PaymentViewModel
 import com.xantygc.gastos.ui.sharing.JoinGroup
@@ -68,6 +69,9 @@ internal data class ExpenseRoute(val expenseId: String? = null, val scan: Boolea
 
 @Serializable
 internal data object HistoryRoute
+
+@Serializable
+internal data object SummaryRoute
 
 /** [withMember] es la persona con la que se liquida, si se sabe. */
 @Serializable
@@ -125,6 +129,7 @@ fun GastosNavHost(app: GastosApplication) {
                     onNewExpense = { nav.open(ExpenseRoute()) },
                     onScan = { nav.open(ExpenseRoute(scan = true)) },
                     onOpenHistory = { nav.open(HistoryRoute) },
+                    onOpenSummary = { nav.open(SummaryRoute) },
                     onExport = onExport,
                     onOpenExpense = { nav.open(ExpenseRoute(it)) },
                     onOpenBalances = { nav.open(BalancesRoute) },
@@ -159,6 +164,10 @@ fun GastosNavHost(app: GastosApplication) {
                 val changes by history.collectAsStateWithLifecycle(emptyList())
                 HistoryScreen(ready.current, changes, nav.goBack())
             }
+        }
+        composable<SummaryRoute> {
+            val state by groupViewModel.state.collectAsStateWithLifecycle()
+            (state as? GroupUiState.Ready)?.let { SummaryScreen(it.current, nav.goBack()) }
         }
         composable<GroupFormRoute> { entry ->
             val editCurrent = entry.toRoute<GroupFormRoute>().editCurrent
