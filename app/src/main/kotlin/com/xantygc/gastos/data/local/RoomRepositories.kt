@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
 class RoomGroupRepository(private val dao: GroupDao) : GroupRepository {
     override val groups: Flow<List<Group>> = dao.groups().map { rows -> rows.map { it.toDomain() } }
 
-    override suspend fun save(group: Group) = dao.save(group.toEntity(), group.memberEntities())
+    override suspend fun save(group: Group, original: Group?) = dao.save(group.toEntity(), group.memberEntities())
 }
 
 class RoomLedgerRepository(private val groups: GroupRepository, private val dao: LedgerDao) : LedgerRepository {
@@ -24,18 +24,21 @@ class RoomLedgerRepository(private val groups: GroupRepository, private val dao:
         groups.groups,
         dao.expenses(groupId),
         dao.settlements(groupId),
-    ) { groups, expenses, settlements ->
+        dao.unsent(groupId),
+    ) { groups, expenses, settlements, unsent ->
         Ledger(
             members = groups.find { it.id == groupId }?.activeMembers.orEmpty().mapTo(mutableSetOf()) { it.id },
             expenses = expenses.map { it.toDomain() },
             settlements = settlements.map { it.toDomain() },
+            unsent = unsent.toSet(),
         )
     }
 
     override suspend fun save(groupId: String, expense: Expense) =
-        dao.save(expense.toEntity(groupId), expense.partEntities())
+        dao.saveAndEnqueue(expense.toEntity(groupId), expense.partEntities())
 
-    override suspend fun save(groupId: String, settlement: Settlement) = dao.upsert(settlement.toEntity(groupId))
+    override suspend fun save(groupId: String, settlement: Settlement) = 
+        dao.saveAndEnqueue(settlement.toEntity(groupId))
 }
 
 class RoomSessionRepository(private val dao: SessionDao) : SessionRepository {

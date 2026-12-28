@@ -49,13 +49,33 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 
 /** Formulario a pantalla completa: título, volver y botón Guardar siempre visible encima del teclado. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FormScaffold(
     title: String,
     canSave: Boolean,
     onBack: () -> Unit,
     onSave: () -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    ScreenScaffold(
+        title = title,
+        onBack = onBack,
+        bottom = {
+            Button(onSave, Modifier.fillMaxWidth().padding(16.dp), enabled = canSave) {
+                Text(stringResource(R.string.save))
+            }
+        },
+        content = content,
+    )
+}
+
+/** Pantalla con título, volver y contenido que se desplaza, con [bottom] fijo debajo. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ScreenScaffold(
+    title: String,
+    onBack: () -> Unit,
+    bottom: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
@@ -71,9 +91,7 @@ fun FormScaffold(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,
             )
-            Button(onSave, Modifier.fillMaxWidth().padding(16.dp), enabled = canSave) {
-                Text(stringResource(R.string.save))
-            }
+            bottom()
         }
     }
 }

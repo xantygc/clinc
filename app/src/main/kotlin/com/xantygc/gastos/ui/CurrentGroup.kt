@@ -36,6 +36,7 @@ class CurrentGroupSource(
         ledgers.ledger(group.id).map { CurrentGroup(group, me, it) }
     }
 
+    /** En un grupo compartido lo decide la cuenta; si no, se elige a mano. */
     private fun Group.memberUsingApp(session: Session): MemberId =
-        (activeMembers.find { it.id == session.identities[id] } ?: activeMembers.first()).id
+        sharing?.me ?: (activeMembers.find { it.id == session.identities[id] } ?: activeMembers.first()).id
 }

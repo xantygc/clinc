@@ -8,6 +8,7 @@ import com.xantygc.gastos.domain.Group
 import com.xantygc.gastos.domain.Member
 import com.xantygc.gastos.domain.MemberId
 import com.xantygc.gastos.domain.Settlement
+import com.xantygc.gastos.domain.Sharing
 import com.xantygc.gastos.domain.SplitRule
 import java.time.Instant
 import java.time.LocalDate
@@ -15,7 +16,7 @@ import java.time.LocalDate
 fun Group.toEntity() = GroupEntity(id, name, maxMembers)
 
 fun Group.memberEntities() = members.mapIndexed { index, member ->
-    MemberEntity(id, member.id.value, index, member.name, member.active, defaultPercent?.basisPoints?.get(member.id))
+    MemberEntity(id, member.id.value, index, member.name, member.active, member.hasAccount, defaultPercent?.basisPoints?.get(member.id))
 }
 
 fun GroupWithMembers.toDomain(): Group {
@@ -24,8 +25,9 @@ fun GroupWithMembers.toDomain(): Group {
         id = group.id,
         name = group.name,
         maxMembers = group.maxMembers,
-        members = members.sortedBy { it.position }.map { Member(MemberId(it.id), it.name, it.active) },
+        members = members.sortedBy { it.position }.map { Member(MemberId(it.id), it.name, it.active, it.hasAccount) },
         defaultPercent = percents.takeIf { it.isNotEmpty() }?.let(SplitRule::Percent),
+        sharing = shared?.let { Sharing(MemberId(it.memberId), it.canRemoveAccounts) },
     )
 }
 

@@ -2,11 +2,15 @@ package com.xantygc.gastos.domain
 
 import kotlinx.coroutines.flow.Flow
 
-/** Todo lo necesario para calcular el saldo de un grupo. */
+/**
+ * Todo lo necesario para calcular el saldo de un grupo. [unsent] son los identificadores de los
+ * movimientos que ya están en este móvil pero todavía no han llegado a los demás.
+ */
 data class Ledger(
     val members: Set<MemberId> = emptySet(),
     val expenses: List<Expense> = emptyList(),
     val settlements: List<Settlement> = emptyList(),
+    val unsent: Set<String> = emptySet(),
 ) {
     val balances: Map<MemberId, Cents> get() = calculateBalances(members, expenses, settlements)
 

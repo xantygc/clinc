@@ -29,6 +29,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -40,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,19 +74,23 @@ class HomeActions(
     val onOpenBalances: () -> Unit,
     val onConfirm: (Settlement) -> Unit,
     val onReject: (Settlement, String) -> Unit,
+    val sharing: SharingActions?,
 )
+
+/** Solo existen si la app se ha compilado con los datos de Firebase. */
+class SharingActions(val onShare: () -> Unit, val onJoin: () -> Unit, val onOpenAccount: () -> Unit)
 
 @Composable
 fun HomeScreen(state: GroupUiState, actions: HomeActions) {
     when (state) {
         GroupUiState.Loading -> Scaffold { Box(Modifier.padding(it)) }
-        GroupUiState.NoGroups -> Welcome(actions.onNewGroup)
+        GroupUiState.NoGroups -> Welcome(actions.onNewGroup, actions.sharing?.onJoin)
         is GroupUiState.Ready -> GroupHome(state, actions)
     }
 }
 
 @Composable
-private fun Welcome(onNewGroup: () -> Unit) {
+private fun Welcome(onNewGroup: () -> Unit, onJoin: (() -> Unit)?) {
     Scaffold { padding ->
         Column(
             modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
@@ -97,6 +104,7 @@ private fun Welcome(onNewGroup: () -> Unit) {
             )
             Text(stringResource(R.string.welcome_text), textAlign = TextAlign.Center)
             Button(onNewGroup) { Text(stringResource(R.string.create_group)) }
+            if (onJoin != null) OutlinedButton(onJoin) { Text(stringResource(R.string.have_invitation)) }
         }
     }
 }
@@ -114,6 +122,11 @@ private fun GroupHome(state: GroupUiState.Ready, actions: HomeActions) {
             TopAppBar(
                 title = { GroupSelector(state, actions) },
                 actions = {
+                    actions.sharing?.let {
+                        IconButton(it.onShare) {
+                            Icon(painterResource(R.drawable.ic_share), stringResource(R.string.share_group))
+                        }
+                    }
                     IconButton(actions.onEditGroup) {
                         Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.edit_group))
                     }
@@ -135,7 +148,10 @@ private fun GroupHome(state: GroupUiState.Ready, actions: HomeActions) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { IdentityChip(current, actions.onActAs) }
+            if (current.group.sharing == null) {
+                item { IdentityChip(current, actions.onActAs) }
+                actions.sharing?.let { item { ShareCard(it.onShare) } }
+            }
             items(current.ledger.settlements.filter { it.canBeResolvedBy(current.me) }, key = { it.id }) {
                 PendingConfirmationCard(
                     current = current,
@@ -192,11 +208,41 @@ private fun GroupSelector(state: GroupUiState.Ready, actions: HomeActions) {
                     actions.onNewGroup()
                 },
             )
+            actions.sharing?.let { sharing ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.have_invitation)) },
+                    onClick = {
+                        open = false
+                        sharing.onJoin()
+                    },
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.account)) },
+                    onClick = {
+                        open = false
+                        sharing.onOpenAccount()
+                    },
+                )
+            }
         }
     }
 }
 
-/** Provisional hasta que haya inicio de sesión: permite que dos personas usen el mismo móvil. */
+@Composable
+private fun ShareCard(onShare: () -> Unit) {
+    OutlinedCard(onShare, Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(painterResource(R.drawable.ic_share), contentDescription = null)
+            Text(stringResource(R.string.share_card))
+        }
+    }
+}
+
+/** Mientras el grupo solo está en este móvil, permite que varias personas lo usen por turnos. */
 @Composable
 private fun IdentityChip(current: CurrentGroup, onActAs: (MemberId) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -238,6 +284,10 @@ private fun BalanceCard(current: CurrentGroup, onOpenBalances: () -> Unit) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(current.balanceSummary().text(current), style = MaterialTheme.typography.headlineSmall)
             Text(stringResource(R.string.view_balances), style = MaterialTheme.typography.labelLarge)
+            val unsent = current.ledger.unsent.size
+            if (unsent > 0) {
+                Text(pluralStringResource(R.plurals.unsent, unsent, unsent), style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
@@ -264,7 +314,10 @@ private fun ExpenseRow(current: CurrentGroup, expense: Expense, onClick: () -> U
         modifier = Modifier.clickable(onClick = onClick),
         overlineContent = if (expense.description.isEmpty()) null else ({ Text(category) }),
         content = { Text(expense.description.ifEmpty { category }) },
-        supportingContent = { Text(stringResource(R.string.expense_detail, payers, expense.date.formatShort())) },
+        supportingContent = {
+            val detail = stringResource(R.string.expense_detail, payers, expense.date.formatShort())
+            Text(if (expense.id in current.ledger.unsent) stringResource(R.string.unsent_detail, detail) else detail)
+        },
         trailingContent = {
             Column(horizontalAlignment = Alignment.End) {
                 Text(expense.money.total.format(), style = MaterialTheme.typography.titleMedium)
