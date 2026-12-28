@@ -249,4 +249,16 @@
     <string name="category_leisure">Ocio</string>
     <string name="category_travel">Viajes</string>
     <string name="category_other">Otros</string>
+    <string name="summary">Resumen mensual</string>
+    <string name="summary_empty">Todavía no hay gastos que resumir.</string>
+    <string name="summary_by_category">Por categoría</string>
+    <string name="summary_by_person">Por persona</string>
+    <string name="summary_member">Pagó %1$s · le tocaban %2$s</string>
+    <string name="summary_amount_percent">%1$s · %2$d %%</string>
+    <string name="summary_previous_month">Mes anterior</string>
+    <string name="summary_next_month">Mes siguiente</string>
+    <plurals name="summary_expense_count">
+        <item quantity="one">%d gasto</item>
+        <item quantity="other">%d gastos</item>
+    </plurals>
 </resources>
