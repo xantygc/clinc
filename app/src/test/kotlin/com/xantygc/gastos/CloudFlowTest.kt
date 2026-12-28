@@ -74,6 +74,8 @@ class CloudFlowTest {
 
     @Test
     fun `ana invita, luis entra desde su movil y ana confirma su pago`() {
+        // Sin cuenta se empieza solo en este móvil; la cuenta se crea al compartir.
+        waitFor("Continuar sin cuenta").performClick()
         waitFor("Crear grupo").performClick()
         waitFor("Nombre del grupo").performTextInput("Casa")
         compose.onNodeWithText("Tu nombre").performTextInput("Ana")
@@ -138,8 +140,12 @@ class CloudFlowTest {
                 invite(luis)
             }
         }
-        waitFor("Tengo una invitación").performClick()
+        // Lo primero que se ve es la entrada, con el logotipo; se crea la cuenta ahí.
+        waitFor("Bienvenido a Clinc!")
+        compose.onNodeWithContentDescription("Logotipo", substring = true).assertExists()
+        screenshot("0-entrada")
         signUp()
+        waitFor("Tengo una invitación").performClick()
         waitFor("Código de invitación").performTextInput("nohayotr")
         compose.onNodeWithText("Buscar invitación").performClick()
         waitFor("No hay ninguna invitación con ese código. Revísalo o pide otro.")

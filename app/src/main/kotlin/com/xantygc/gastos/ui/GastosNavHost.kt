@@ -26,6 +26,7 @@ import com.xantygc.gastos.domain.MemberId
 import com.xantygc.gastos.domain.SessionRepository
 import com.xantygc.gastos.ui.account.AccountScreen
 import com.xantygc.gastos.ui.account.AccountViewModel
+import com.xantygc.gastos.ui.account.LoginScreen
 import com.xantygc.gastos.ui.account.DeleteAccountScreen
 import com.xantygc.gastos.ui.account.DeleteAccountViewModel
 import com.xantygc.gastos.ui.common.label
@@ -95,8 +96,29 @@ internal data object ShareRoute
 @Serializable
 internal data object JoinRoute
 
+/** Con Firebase, lo primero es la pantalla de entrada; sin cuenta se puede seguir, solo en este móvil. */
 @Composable
 fun GastosNavHost(app: GastosApplication) {
+    val cloud = app.cloud
+    if (cloud == null) {
+        GastosApp(app)
+        return
+    }
+    val accountViewModel = viewModel { AccountViewModel(cloud.accounts) }
+    val account by accountViewModel.account.collectAsStateWithLifecycle()
+    val skipped by app.loginChoice.skipped.collectAsStateWithLifecycle()
+    val verified = account?.verified == true
+    // Tras entrar con una cuenta se olvida el «seguir sin cuenta»: al cerrar sesión vuelve la pantalla de entrada.
+    LaunchedEffect(verified) { if (verified) app.loginChoice.setSkipped(false) }
+    if (verified || skipped) {
+        GastosApp(app)
+    } else {
+        LoginScreen(accountViewModel, cloud.googleClientId, stringResource(R.string.app_name)) { app.loginChoice.setSkipped(true) }
+    }
+}
+
+@Composable
+private fun GastosApp(app: GastosApplication) {
     val nav = rememberNavController()
     // Se crea fuera del NavHost para que el inicio y los saldos compartan el mismo estado.
     val groupViewModel = viewModel { GroupViewModel(app.groupRepository, app.ledgerRepository, app.sessionRepository, generator = app.recurringGenerator) }

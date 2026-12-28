@@ -50,6 +50,10 @@ Al apuntar un gasto nuevo se puede elegir «Repetir» (cada semana, mes o año).
 
 Límite conocido: la plantilla vive solo en el móvil que la creó, así que los gastos se generan solo cuando se abre la app en ese móvil. Compartir las plantillas exigiría cambiar las reglas de Firestore.
 
+## Pantalla de entrada
+
+Con Firebase, lo primero que sale es la pantalla de entrada (`LoginScreen`): logotipo, bienvenida, «Continuar con Google» y correo y contraseña (entrar o registrarse). «Continuar sin cuenta» deja usar la app solo en este móvil; se recuerda en `LoginChoice` y se olvida al entrar con una cuenta verificada, así que tras cerrar sesión vuelve la entrada. Sin `google-services.json` no hay cuentas y la pantalla no sale.
+
 ## Requisitos
 
 - JDK 17 o superior (se probó con 21).

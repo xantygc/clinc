@@ -273,4 +273,9 @@
     <string name="recurring_stop">Dejar de repetir</string>
     <string name="recurring_stop_question">¿Dejar de repetir este gasto?</string>
     <string name="recurring_stop_text">Los gastos que ya se han apuntado se quedan. No se apuntarán más.</string>
+    <string name="login_logo">Logotipo de la app: dos monedas que chocan</string>
+    <string name="login_title">Bienvenido a %1$s</string>
+    <string name="login_text">Entra para compartir los gastos con tu pareja o tu familia y tener tus grupos en todos tus móviles.</string>
+    <string name="login_skip">Continuar sin cuenta</string>
+    <string name="login_skip_help">Sin cuenta la app funciona solo en este móvil. Podrás entrar más tarde desde el menú.</string>
 </resources>

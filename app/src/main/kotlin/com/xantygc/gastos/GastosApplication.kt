@@ -20,6 +20,7 @@ import com.xantygc.gastos.domain.LedgerRepository
 import com.xantygc.gastos.domain.RecurringGenerator
 import com.xantygc.gastos.domain.RecurringRepository
 import com.xantygc.gastos.domain.SessionRepository
+import com.xantygc.gastos.ui.account.LoginChoice
 
 /** Punto único donde se decide qué implementación usa cada repositorio. */
 open class GastosApplication : Application() {
@@ -40,6 +41,7 @@ open class GastosApplication : Application() {
     val ledgerRepository: LedgerRepository by lazy { RoomLedgerRepository(groupRepository, database.ledgerDao()) }
     val recurringRepository: RecurringRepository by lazy { RoomRecurringRepository(database.recurringDao()) }
     val recurringGenerator by lazy { RecurringGenerator(recurringRepository, ledgerRepository) }
+    val loginChoice by lazy { LoginChoice(getSharedPreferences("login", MODE_PRIVATE)) }
     val sessionRepository: SessionRepository by lazy { RoomSessionRepository(database.sessionDao()) }
 
     open val receipts: Receipts by lazy { LocalReceipts(this) }
