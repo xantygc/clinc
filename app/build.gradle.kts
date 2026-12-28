@@ -27,8 +27,8 @@ android {
         applicationId = providers.gradleProperty("gastos.applicationId").get()
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 8
+        versionName = "0.5.1"
         resValue("string", "app_name", providers.gradleProperty("gastos.appName").get())
     }
 
