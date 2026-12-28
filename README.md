@@ -58,6 +58,10 @@ Con Firebase, lo primero que sale es la pantalla de entrada (`LoginScreen`): log
 
 En el formulario del grupo se escribe lo que gana cada persona al mes y «Calcular porcentajes» rellena el reparto por defecto en proporción (`percentFromIncomes`, probado: suman siempre 100 % y el resto va por identificador). Los ingresos **no se guardan ni se envían**: solo viven mientras se edita el formulario; lo que queda en el grupo, y se comparte, son los porcentajes, igual que antes. No cambia Room ni las reglas de Firestore.
 
+## Ticket por líneas
+
+Al escanear, además del total se leen las líneas de compra (`Ticket.items`: lo que hay antes del primer subtotal, total o IVA, con descripción e importe; con varias cifras vale la última). En el gasto aparece «Líneas del ticket» con una ficha por persona en cada línea: se marca quién ha tomado cada una y `splitByItems` calcula un reparto por importes exactos (lo compartido, a partes iguales; si las líneas no suman el total —IVA aparte, propina, una línea sin leer— la diferencia se reparte en proporción). Es solo una propuesta y todo es editable. No cambia Room ni las reglas de Firestore: el gasto guardado es un reparto por importes como cualquier otro. Las líneas se leen con las mismas reglas escritas a mano que el total, pendientes de medir con tickets reales.
+
 ## Requisitos
 
 - JDK 17 o superior (se probó con 21).

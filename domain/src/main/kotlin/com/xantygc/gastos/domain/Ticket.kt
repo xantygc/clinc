@@ -11,15 +11,20 @@ data class TextLine(val text: String, val left: Int, val top: Int, val right: In
     val height: Int get() = bottom - top
 }
 
+/** Una línea del ticket: lo que se ha comprado y lo que cuesta en total (cantidad por precio, si la hay). */
+data class TicketItem(val description: String, val amount: Cents)
+
 /**
  * Lo que se ha podido leer de un ticket; `null` en lo que no. [amountIsSure] es `false` cuando no
- * había un «Total» claro y se propone el importe más alto.
+ * había un «Total» claro y se propone el importe más alto. [items] son las líneas de compra, que no
+ * tienen por qué sumar el total (descuentos, IVA aparte, propina, líneas mal leídas).
  */
 data class Ticket(
     val amount: Cents? = null,
     val amountIsSure: Boolean = false,
     val date: LocalDate? = null,
     val merchant: String? = null,
+    val items: List<TicketItem> = emptyList(),
 )
 
 /** Interpreta el texto de un ticket español. Es una propuesta: siempre la revisa una persona. */
@@ -32,6 +37,7 @@ fun readTicket(lines: List<TextLine>, today: LocalDate): Ticket {
         amountIsSure = total != null,
         date = rows.firstNotNullOfOrNull { it.date(today) },
         merchant = findMerchant(rows),
+        items = findItems(rows),
     )
 }
 
@@ -79,6 +85,35 @@ private fun findTotal(rows: List<String>): Cents? {
         .maxWithOrNull(compareBy({ it.first }, { it.second }))
         ?.second
 }
+
+/** Donde acaban las líneas de compra: subtotal, total, IVA, importes de pago... Lo que viene después no es un artículo. */
+private val endOfItems = Regex(
+    """\b(SUB ?-?TOTAL|TOTAL|A PAGAR|IMPORTE|IVA|I\.V\.A\.?|BASE( IMPONIBLE)?|CUOTA|TARJETA|VISA|MASTERCARD|EFECTIVO|CAMBIO|ENTREGA(DO)?|DESCUENTO|DTO)\b""",
+)
+private const val MAX_ITEMS = 60
+private val leadingQuantity = Regex("""^\d{1,3}\s*[xX]?\s+""")
+
+/**
+ * Líneas con descripción e importe que hay antes del primer subtotal, total o IVA. Con varias cifras
+ * («2 LECHE 0,95 1,90») vale la última, que es el importe de la línea.
+ */
+private fun findItems(rows: List<String>): List<TicketItem> = rows
+    .takeWhile { !endOfItems.containsMatchIn(it.normalized()) }
+    .mapNotNull { row ->
+        val amount = row.amounts().lastOrNull() ?: return@mapNotNull null
+        val description = row.replace(amountPattern, " ")
+            .replace(Regex("""(?i)\s(€|EUR)\b|€"""), " ")
+            .replace(Regex("""\s+"""), " ").trim()
+            .replace(leadingQuantity, "")
+            .trim(' ', '-', ':', '*')
+            .takeIf { text -> text.count { it.isLetter() } >= 2 }
+            ?: return@mapNotNull null
+        TicketItem(description.capitalized(), amount)
+    }
+    .take(MAX_ITEMS)
+
+private fun String.capitalized() =
+    if (any { it.isLowerCase() }) this else lowercase().replaceFirstChar { it.uppercase() }
 
 private val dayFirst = Regex("""(?<!\d)(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})(?!\d)""")
 private val yearFirst = Regex("""(?<!\d)(\d{4})[/.\-](\d{1,2})[/.\-](\d{1,2})(?!\d)""")

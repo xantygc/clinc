@@ -10,6 +10,9 @@ import com.xantygc.gastos.domain.Repeat
 import com.xantygc.gastos.domain.SplitError
 import com.xantygc.gastos.domain.SplitRule
 import com.xantygc.gastos.domain.Ticket
+import com.xantygc.gastos.domain.TicketItem
+import com.xantygc.gastos.domain.splitByItems
+import com.xantygc.gastos.domain.sum
 import com.xantygc.gastos.domain.isValidAmount
 import com.xantygc.gastos.domain.sharesOf
 import com.xantygc.gastos.domain.validate
@@ -37,6 +40,9 @@ data class ExpenseForm(
     val exacts: Map<MemberId, String> = emptyMap(),
     /** Solo se elige al crear un gasto: `null` es que no se repite. */
     val repeat: Repeat? = null,
+    /** Líneas leídas del ticket y quién ha tomado cada una (por posición). Sin dueños es de todos. */
+    val items: List<TicketItem> = emptyList(),
+    val itemOwners: Map<Int, Set<MemberId>> = emptyMap(),
 ) {
     private val ids get() = candidates.map { it.id }
 
@@ -69,7 +75,29 @@ data class ExpenseForm(
         amount = ticket.amount?.let { formatHundredths(it.value) } ?: amount,
         date = ticket.date ?: date,
         description = description.ifBlank { ticket.merchant.orEmpty() },
+        items = ticket.items,
+        itemOwners = emptyMap(),
     )
+
+    fun ownersOf(index: Int): Set<MemberId> = itemOwners[index]?.takeIf { it.isNotEmpty() } ?: ids.toSet()
+
+    /** Lo que suman las líneas leídas. */
+    val itemsTotal: Cents get() = items.map { it.amount }.sum()
+
+    /** Marca o desmarca a [member] en una línea y recalcula el reparto. Una línea nunca se queda sin nadie. */
+    fun toggleItemOwner(index: Int, member: MemberId): ExpenseForm {
+        val current = ownersOf(index)
+        val next = if (member in current) current - member else current + member
+        if (next.isEmpty()) return this
+        return copy(itemOwners = itemOwners + (index to next)).applyItems()
+    }
+
+    /** Reparto exacto según las líneas; si no se puede calcular (falta el importe) no cambia nada. */
+    fun applyItems(): ExpenseForm {
+        val total = total ?: return this
+        val rule = splitByItems(total, items.map { it.amount }, itemOwners, ids.toSet()) ?: return this
+        return copy(mode = SplitMode.EXACT, exacts = rule.amounts.toText())
+    }
 
     fun toggleParticipant(id: MemberId) =
         copy(participants = if (id in participants) participants - id else participants + id)

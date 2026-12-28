@@ -120,3 +120,38 @@ fun percentFromIncomes(incomes: Map<MemberId, Cents>): SplitRule.Percent? {
         .toSet()
     return SplitRule.Percent(floors.mapValues { (member, floor) -> (if (member in roundedUp) floor + 1 else floor).toInt() })
 }
+
+/**
+ * Reparto por líneas de un ticket: cada línea se divide a partes iguales entre quienes la comparten
+ * ([owners], por posición en [items]; una línea sin dueños se reparte entre [everyone]) y cada persona
+ * paga en proporción a lo suyo. Si las líneas no suman el [total] (IVA aparte, propina, una línea sin
+ * leer), la diferencia se reparte en proporción, así que las cuotas suman siempre exactamente el total.
+ *
+ * Devuelve `null` si el total no es válido, no hay líneas o alguna no tiene un importe válido.
+ */
+fun splitByItems(
+    total: Cents,
+    items: List<Cents>,
+    owners: Map<Int, Set<MemberId>>,
+    everyone: Set<MemberId>,
+): SplitRule.Exact? {
+    if (!total.isValidAmount || items.isEmpty() || everyone.isEmpty() || items.any { !it.isValidAmount }) return null
+    val weights = mutableMapOf<MemberId, Long>()
+    items.forEachIndexed { index, amount ->
+        val shared = owners[index]?.takeIf { it.isNotEmpty() } ?: everyone
+        SplitRule.Equal(shared).sharesOf(amount, payers = emptySet())
+            .forEach { (member, cents) -> weights[member] = (weights[member] ?: 0L) + cents.value }
+    }
+    val sum = weights.values.sum()
+    if (sum <= 0) return null
+
+    // total <= 1e9 y la suma de las líneas <= 60e9: el producto cabe en un Long.
+    val floors = weights.mapValues { (_, weight) -> total.value * weight / sum }
+    val remainders = weights.mapValues { (_, weight) -> total.value * weight % sum }
+    val leftover = (total.value - floors.values.sum()).toInt()
+    val roundedUp = weights.keys
+        .sortedWith(compareByDescending<MemberId> { remainders.getValue(it) }.thenBy { it })
+        .take(leftover)
+        .toSet()
+    return SplitRule.Exact(floors.mapValues { (member, floor) -> Cents(if (member in roundedUp) floor + 1 else floor) })
+}

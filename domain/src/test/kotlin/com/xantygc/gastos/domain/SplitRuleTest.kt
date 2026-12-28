@@ -161,6 +161,49 @@ class SplitRuleTest {
         assertNull(percentFromIncomes(mapOf(ana to Cents(-1), luis to Cents(5))))
         assertNull(percentFromIncomes(mapOf(ana to Cents(Cents.MAX_AMOUNT.value + 1))))
     }
+
+    @Test
+    fun `por lineas cada persona paga lo suyo y lo compartido a partes iguales`() {
+        // Ana: pizza (12,00) y mitad de postre (3,00); Luis: cerveza (4,00) y mitad de postre.
+        val rule = splitByItems(
+            total = Cents(1900),
+            items = listOf(Cents(1200), Cents(400), Cents(300)),
+            owners = mapOf(0 to setOf(ana), 1 to setOf(luis)),
+            everyone = setOf(ana, luis),
+        )!!
+        assertEquals(SplitRule.Exact(mapOf(ana to Cents(1350), luis to Cents(550))), rule)
+        assertNull(rule.validate(Cents(1900)))
+    }
+
+    @Test
+    fun `por lineas la diferencia con el total se reparte en proporcion`() {
+        // Las líneas suman 10,00 y el ticket 11,00 (propina): cada uno paga su parte más su 10 %.
+        val rule = splitByItems(Cents(1100), listOf(Cents(600), Cents(400)), mapOf(0 to setOf(ana), 1 to setOf(luis)), setOf(ana, luis))!!
+        assertEquals(mapOf(ana to Cents(660), luis to Cents(440)), rule.amounts)
+    }
+
+    @Test
+    fun `por lineas las cuotas suman siempre el total y no hay dueno vacio`() {
+        val random = Random(11)
+        val people = listOf(ana, luis, marta)
+        repeat(500) {
+            val items = List(random.nextInt(1, 8)) { Cents(random.nextLong(1, 20_000)) }
+            val owners = items.indices.associateWith { people.filter { random.nextBoolean() }.toSet() }
+            val total = Cents(random.nextLong(1, 100_000))
+            val rule = splitByItems(total, items, owners, people.toSet())!!
+            assertEquals(total, rule.amounts.values.sum())
+            assertNull(rule.validate(total))
+        }
+    }
+
+    @Test
+    fun `por lineas sin lineas, sin personas o con un importe invalido no hay reparto`() {
+        val both = setOf(ana, luis)
+        assertNull(splitByItems(Cents(1000), emptyList(), emptyMap(), both))
+        assertNull(splitByItems(Cents(1000), listOf(Cents(500)), emptyMap(), emptySet()))
+        assertNull(splitByItems(Cents.ZERO, listOf(Cents(500)), emptyMap(), both))
+        assertNull(splitByItems(Cents(1000), listOf(Cents.ZERO), emptyMap(), both))
+    }
 }
 
 /** Porcentajes aleatorios que suman exactamente el 100 %. */

@@ -282,4 +282,9 @@
     <string name="income_split">Repartir según los ingresos</string>
     <string name="income_split_help">Escribe lo que gana cada persona al mes y se calculan los porcentajes: quien gana el doble, paga el doble. Los ingresos no se guardan ni se comparten; solo se usan para este cálculo.</string>
     <string name="income_split_apply">Calcular porcentajes</string>
+    <string name="ticket_items">Líneas del ticket</string>
+    <string name="ticket_items_help">Marca quién ha tomado cada línea. Lo que compartan varias personas se divide a partes iguales y el reparto se calcula solo.</string>
+    <string name="ticket_item">%1$s · %2$s</string>
+    <string name="ticket_items_differ">Las líneas suman %1$s y el total es %2$s. La diferencia (IVA, propina o líneas sin leer) se reparte en proporción.</string>
+    <string name="ticket_items_apply">Repartir según las líneas</string>
 </resources>
