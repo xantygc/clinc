@@ -279,4 +279,7 @@
     <string name="login_text">Entra para compartir los gastos con tu pareja o tu familia y tener tus grupos en todos tus móviles.</string>
     <string name="login_skip">Continuar sin cuenta</string>
     <string name="login_skip_help">Sin cuenta la app funciona solo en este móvil. Podrás entrar más tarde desde el menú.</string>
+    <string name="income_split">Repartir según los ingresos</string>
+    <string name="income_split_help">Escribe lo que gana cada persona al mes y se calculan los porcentajes: quien gana el doble, paga el doble. Los ingresos no se guardan ni se comparten; solo se usan para este cálculo.</string>
+    <string name="income_split_apply">Calcular porcentajes</string>
 </resources>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,9 +55,21 @@ fun GroupFormScreen(
         if (form.byPercent) {
             MemberValueFields(form.members, form.percents, "%") { id, text -> onEdit { withPercent(id, text) } }
         }
+        IncomeCalculator(form, onEdit)
 
         form.error?.let { ErrorText(stringResource(it.message)) }
         state.error?.let { ErrorText(stringResource(it.message)) }
+    }
+}
+
+/** Calcula los porcentajes en proporción a los ingresos. Los ingresos no se guardan ni se comparten. */
+@Composable
+private fun IncomeCalculator(form: GroupForm, onEdit: (GroupForm.() -> GroupForm) -> Unit) {
+    SectionTitle(stringResource(R.string.income_split))
+    Text(stringResource(R.string.income_split_help), style = MaterialTheme.typography.bodyMedium)
+    MemberValueFields(form.members, form.incomes, "€") { id, text -> onEdit { withIncome(id, text) } }
+    OutlinedButton({ onEdit { applyIncomes() } }, enabled = form.canApplyIncomes) {
+        Text(stringResource(R.string.income_split_apply))
     }
 }
 

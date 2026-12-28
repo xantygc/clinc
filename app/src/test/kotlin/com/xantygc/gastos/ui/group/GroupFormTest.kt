@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class GroupFormTest {
     @Test
@@ -51,5 +52,27 @@ class GroupFormTest {
 
         assertEquals(GroupFormError.PERCENT_MISMATCH, form.copy(percents = mapOf(ana to "60", luis to "50")).error)
         assertNull(form.withByPercent(false).toGroup(couple.id, couple).defaultPercent)
+    }
+
+    @Test
+    fun `los ingresos rellenan los porcentajes y no se guardan en el grupo`() {
+        val form = GroupForm.edit(couple).withIncome(ana, "2000").withIncome(luis, "1000,50")
+        assertTrue(form.canApplyIncomes)
+
+        val applied = form.applyIncomes()
+        assertTrue(applied.byPercent)
+        assertEquals(mapOf(ana to "66,66", luis to "33,34"), applied.percents)
+        assertEquals(emptyMap(), applied.incomes)
+        assertNull(applied.error)
+        assertEquals(SplitRule.Percent(mapOf(ana to 6666, luis to 3334)), applied.toGroup(couple.id, couple).defaultPercent)
+    }
+
+    @Test
+    fun `sin los ingresos de todos no se calcula nada`() {
+        val form = GroupForm.edit(couple).withIncome(ana, "2000")
+        assertFalse(form.canApplyIncomes)
+        assertEquals(form, form.applyIncomes())
+        assertFalse(form.withIncome(luis, "mucho").canApplyIncomes)
+        assertFalse(form.withIncome(luis, "0").withIncome(ana, "0").canApplyIncomes)
     }
 }

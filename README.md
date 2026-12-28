@@ -54,6 +54,10 @@ Límite conocido: la plantilla vive solo en el móvil que la creó, así que los
 
 Con Firebase, lo primero que sale es la pantalla de entrada (`LoginScreen`): logotipo, bienvenida, «Continuar con Google» y correo y contraseña (entrar o registrarse). «Continuar sin cuenta» deja usar la app solo en este móvil; se recuerda en `LoginChoice` y se olvida al entrar con una cuenta verificada, así que tras cerrar sesión vuelve la entrada. Sin `google-services.json` no hay cuentas y la pantalla no sale.
 
+## Reparto por ingresos
+
+En el formulario del grupo se escribe lo que gana cada persona al mes y «Calcular porcentajes» rellena el reparto por defecto en proporción (`percentFromIncomes`, probado: suman siempre 100 % y el resto va por identificador). Los ingresos **no se guardan ni se envían**: solo viven mientras se edita el formulario; lo que queda en el grupo, y se comparte, son los porcentajes, igual que antes. No cambia Room ni las reglas de Firestore.
+
 ## Requisitos
 
 - JDK 17 o superior (se probó con 21).

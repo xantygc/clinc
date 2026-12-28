@@ -95,3 +95,28 @@ private fun splitByWeight(
 
     return floors.mapValues { (member, floor) -> Cents(if (member in roundedUp) floor + 1 else floor) }
 }
+
+/**
+ * Reparto en proporción a los ingresos de cada persona: quien gana el doble, paga el doble. Los
+ * porcentajes suman siempre el 100 %; la centésima de punto que sobre va a quien tenga mayor resto y,
+ * en empate, por identificador, para que todos los móviles obtengan lo mismo.
+ *
+ * Los ingresos solo sirven para este cálculo: no forman parte del grupo ni se guardan.
+ * Devuelve `null` si no hay ingresos, alguno es negativo o excede [Cents.MAX_AMOUNT], o suman cero.
+ */
+fun percentFromIncomes(incomes: Map<MemberId, Cents>): SplitRule.Percent? {
+    if (incomes.isEmpty() || incomes.values.any { it < Cents.ZERO || it > Cents.MAX_AMOUNT }) return null
+    val total = incomes.values.sum().value
+    if (total <= 0) return null
+
+    val whole = SplitRule.Percent.WHOLE.toLong()
+    // ingreso <= 10 millones de euros en céntimos (1e9) y whole = 1e4: el producto cabe de sobra en un Long.
+    val floors = incomes.mapValues { (_, income) -> whole * income.value / total }
+    val remainders = incomes.mapValues { (_, income) -> whole * income.value % total }
+    val leftover = (whole - floors.values.sum()).toInt()
+    val roundedUp = incomes.keys
+        .sortedWith(compareByDescending<MemberId> { remainders.getValue(it) }.thenBy { it })
+        .take(leftover)
+        .toSet()
+    return SplitRule.Percent(floors.mapValues { (member, floor) -> (if (member in roundedUp) floor + 1 else floor).toInt() })
+}

@@ -118,6 +118,49 @@ class SplitRuleTest {
             }
         }
     }
+
+    @Test
+    fun `por ingresos quien gana el doble paga el doble`() {
+        assertEquals(
+            SplitRule.Percent(mapOf(ana to 6667, luis to 3333)),
+            percentFromIncomes(mapOf(ana to Cents(200_000), luis to Cents(100_000))),
+        )
+        assertEquals(
+            SplitRule.Percent(mapOf(ana to 5000, luis to 5000)),
+            percentFromIncomes(mapOf(ana to Cents(180_000), luis to Cents(180_000))),
+        )
+    }
+
+    @Test
+    fun `por ingresos los porcentajes suman siempre cien aunque haya restos`() {
+        val random = Random(7)
+        repeat(500) {
+            val incomes = listOf(ana, luis, marta).take(random.nextInt(1, 4)).associateWith { Cents(random.nextLong(1, 5_000_000)) }
+            val percent = percentFromIncomes(incomes)!!
+            assertEquals(SplitRule.Percent.WHOLE, percent.basisPoints.values.sum())
+            assertNull(percent.validate(Cents(1000)))
+        }
+    }
+
+    @Test
+    fun `por ingresos tres personas iguales dejan la centesima sobrante a la primera por identificador`() {
+        assertEquals(
+            SplitRule.Percent(mapOf(ana to 3334, luis to 3333, marta to 3333)),
+            percentFromIncomes(mapOf(luis to Cents(100), marta to Cents(100), ana to Cents(100))),
+        )
+    }
+
+    @Test
+    fun `por ingresos alguien sin ingresos paga cero y sin ningun ingreso no hay reparto`() {
+        assertEquals(
+            SplitRule.Percent(mapOf(ana to 10_000, luis to 0)),
+            percentFromIncomes(mapOf(ana to Cents(150_000), luis to Cents.ZERO)),
+        )
+        assertNull(percentFromIncomes(mapOf(ana to Cents.ZERO, luis to Cents.ZERO)))
+        assertNull(percentFromIncomes(emptyMap()))
+        assertNull(percentFromIncomes(mapOf(ana to Cents(-1), luis to Cents(5))))
+        assertNull(percentFromIncomes(mapOf(ana to Cents(Cents.MAX_AMOUNT.value + 1))))
+    }
 }
 
 /** Porcentajes aleatorios que suman exactamente el 100 %. */
