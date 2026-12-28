@@ -22,15 +22,18 @@ import kotlinx.coroutines.flow.Flow
         SharedGroupEntity::class,
         OutboxEntity::class,
         ExpenseChangeEntity::class,
+        RecurringEntity::class,
+        RecurringPartEntity::class,
     ],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class GastosDatabase : RoomDatabase() {
     abstract fun groupDao(): GroupDao
     abstract fun ledgerDao(): LedgerDao
     abstract fun sessionDao(): SessionDao
     abstract fun syncDao(): SyncDao
+    abstract fun recurringDao(): RecurringDao
 }
 
 @Dao
@@ -134,4 +137,30 @@ interface SessionDao {
 
     @Upsert
     suspend fun upsert(identity: IdentityEntity)
+}
+
+@Dao
+interface RecurringDao {
+    @Transaction
+    @Query("SELECT * FROM recurring_expenses WHERE groupId = :groupId ORDER BY firstDate, id")
+    fun recurring(groupId: String): Flow<List<RecurringWithParts>>
+
+    @Upsert
+    suspend fun upsert(recurring: RecurringEntity)
+
+    @Query("DELETE FROM recurring_parts WHERE recurringId = :recurringId")
+    suspend fun deleteParts(recurringId: String)
+
+    @Upsert
+    suspend fun upsertParts(parts: List<RecurringPartEntity>)
+
+    @Transaction
+    suspend fun save(recurring: RecurringEntity, parts: List<RecurringPartEntity>) {
+        upsert(recurring)
+        deleteParts(recurring.id)
+        upsertParts(parts)
+    }
+
+    @Query("DELETE FROM recurring_expenses WHERE id = :recurringId")
+    suspend fun delete(recurringId: String)
 }

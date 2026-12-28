@@ -6,6 +6,7 @@ import com.xantygc.gastos.domain.Expense
 import com.xantygc.gastos.domain.ExpenseMoney
 import com.xantygc.gastos.domain.Member
 import com.xantygc.gastos.domain.MemberId
+import com.xantygc.gastos.domain.Repeat
 import com.xantygc.gastos.domain.SplitError
 import com.xantygc.gastos.domain.SplitRule
 import com.xantygc.gastos.domain.Ticket
@@ -34,6 +35,8 @@ data class ExpenseForm(
     val participants: Set<MemberId> = emptySet(),
     val percents: Map<MemberId, String> = emptyMap(),
     val exacts: Map<MemberId, String> = emptyMap(),
+    /** Solo se elige al crear un gasto: `null` es que no se repite. */
+    val repeat: Repeat? = null,
 ) {
     private val ids get() = candidates.map { it.id }
 

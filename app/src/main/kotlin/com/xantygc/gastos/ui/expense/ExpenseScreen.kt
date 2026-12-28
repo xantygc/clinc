@@ -27,6 +27,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.xantygc.gastos.R
 import com.xantygc.gastos.domain.Category
+import com.xantygc.gastos.domain.Repeat
+import com.xantygc.gastos.ui.recurring.label
 import com.xantygc.gastos.domain.Cents
 import com.xantygc.gastos.domain.SplitError
 import com.xantygc.gastos.ui.common.AmountField
@@ -84,6 +86,11 @@ fun ExpenseScreen(
 
         SectionTitle(stringResource(R.string.category))
         ChoiceChips(Category.entries, form.category, { stringResource(it.label) }) { onEdit { copy(category = it) } }
+
+        if (isNew) {
+            SectionTitle(stringResource(R.string.repeat))
+            ChoiceChips(listOf(null) + Repeat.entries, form.repeat, { stringResource(it.label) }) { onEdit { copy(repeat = it) } }
+        }
 
         OutlinedTextField(
             value = form.note,

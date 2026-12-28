@@ -6,6 +6,10 @@ import com.xantygc.gastos.ana
 import com.xantygc.gastos.couple
 import com.xantygc.gastos.domain.Category
 import com.xantygc.gastos.domain.Cents
+import com.xantygc.gastos.domain.ExpenseMoney
+import com.xantygc.gastos.domain.RecurringExpense
+import com.xantygc.gastos.domain.RecurringGenerator
+import com.xantygc.gastos.domain.Repeat
 import com.xantygc.gastos.domain.Session
 import com.xantygc.gastos.domain.Settlement
 import com.xantygc.gastos.domain.SplitRule
@@ -15,6 +19,7 @@ import com.xantygc.gastos.luis
 import com.xantygc.gastos.marta
 import com.xantygc.gastos.now
 import com.xantygc.gastos.today
+import java.time.LocalDate
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -64,6 +69,53 @@ class RoomRepositoriesTest {
         expenses.forEach { ledgers.save(family.id, it) }
 
         assertEquals(expenses, ledgers.ledger(family.id).first().expenses.sortedBy { it.id })
+    }
+
+    @Test
+    fun `un gasto recurrente se lee igual que se guardo y se puede detener`() = runTest {
+        groups.save(family)
+        val recurring = RoomRecurringRepository(database.recurringDao())
+        val rent = RecurringExpense(
+            id = "alquiler",
+            description = "Alquiler",
+            category = Category.HOME,
+            note = "Día 1",
+            money = ExpenseMoney.split(Cents(80000), luis, SplitRule.Percent(mapOf(ana to 6000, luis to 4000))),
+            repeat = Repeat.MONTHLY,
+            firstDate = LocalDate.of(2026, 10, 1),
+            createdBy = ana,
+        )
+        recurring.save(family.id, rent)
+        assertEquals(listOf(rent), recurring.recurring(family.id).first())
+
+        // Editar la plantilla la sustituye entera.
+        val changed = rent.copy(money = ExpenseMoney.split(Cents(5000), ana, SplitRule.Equal(setOf(ana, luis))), repeat = Repeat.WEEKLY)
+        recurring.save(family.id, changed)
+        assertEquals(listOf(changed), recurring.recurring(family.id).first())
+
+        recurring.stop("alquiler")
+        assertEquals(emptyList(), recurring.recurring(family.id).first())
+    }
+
+    @Test
+    fun `el generador apunta lo vencido con la base de datos real y no repite al volver a abrir`() = runTest {
+        groups.save(family)
+        val recurring = RoomRecurringRepository(database.recurringDao())
+        val rent = RecurringExpense(
+            "alquiler", "Alquiler", Category.HOME, "", ExpenseMoney.split(Cents(80000), ana, SplitRule.Equal(setOf(ana, luis))),
+            Repeat.MONTHLY, LocalDate.of(2026, 10, 1), ana,
+        )
+        ledgers.save(family.id, rent.occurrence(rent.firstDate))
+        recurring.save(family.id, rent)
+        val generator = RecurringGenerator(recurring, ledgers)
+
+        assertEquals(2, generator.run(family.id, LocalDate.of(2026, 12, 28)))
+        assertEquals(0, generator.run(family.id, LocalDate.of(2026, 12, 28)))
+        val expenses = ledgers.ledger(family.id).first().expenses
+        assertEquals(listOf("alquiler", "alquiler@2026-11-01", "alquiler@2026-12-01"), expenses.map { it.id }.sorted())
+        assertEquals(Cents(240000), ledgers.ledger(family.id).first().expenses.map { it.money.total }.fold(Cents.ZERO, Cents::plus))
+        // Cada gasto generado deja su anotación en el historial.
+        assertEquals(2, ledgers.history(family.id).first().size)
     }
 
     @Test

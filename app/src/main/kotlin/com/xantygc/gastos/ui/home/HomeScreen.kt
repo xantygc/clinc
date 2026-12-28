@@ -75,6 +75,7 @@ class HomeActions(
     val onScan: () -> Unit,
     val onOpenHistory: () -> Unit,
     val onOpenSummary: () -> Unit,
+    val onOpenRecurring: () -> Unit,
     val onExport: () -> Unit,
     val onOpenExpense: (String) -> Unit,
     val onOpenBalances: () -> Unit,
@@ -235,6 +236,13 @@ private fun GroupSelector(state: GroupUiState.Ready, actions: HomeActions) {
                 onClick = {
                     open = false
                     actions.onOpenSummary()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.recurring)) },
+                onClick = {
+                    open = false
+                    actions.onOpenRecurring()
                 },
             )
             DropdownMenuItem(

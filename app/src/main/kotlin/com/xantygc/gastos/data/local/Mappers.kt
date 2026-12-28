@@ -10,6 +10,8 @@ import com.xantygc.gastos.domain.FieldChange
 import com.xantygc.gastos.domain.Group
 import com.xantygc.gastos.domain.Member
 import com.xantygc.gastos.domain.MemberId
+import com.xantygc.gastos.domain.RecurringExpense
+import com.xantygc.gastos.domain.Repeat
 import com.xantygc.gastos.domain.Settlement
 import com.xantygc.gastos.domain.Sharing
 import com.xantygc.gastos.domain.SplitRule
@@ -161,3 +163,39 @@ fun ExpenseChangeEntity.toDomain() = ExpenseChange(
         }
     },
 )
+
+// La plantilla guarda el importe y el reparto igual que un gasto, y se reutiliza ese código.
+private fun RecurringExpense.asExpense() = occurrence(firstDate)
+
+fun RecurringExpense.toEntity(groupId: String): RecurringEntity {
+    val expense = asExpense().toEntity(groupId)
+    return RecurringEntity(
+        id, groupId, description, note, category.name, repeat.name, firstDate.toString(),
+        expense.totalCents, expense.splitType, createdBy.value,
+    )
+}
+
+fun RecurringExpense.partEntities() = asExpense().partEntities().map {
+    RecurringPartEntity(id, it.memberId, it.paidCents, it.shareCents, it.ruleValue)
+}
+
+fun RecurringWithParts.toDomain(): RecurringExpense {
+    val expense = ExpenseWithParts(
+        ExpenseEntity(
+            recurring.id, recurring.groupId, recurring.description, recurring.note, recurring.category,
+            recurring.firstDate, recurring.totalCents, recurring.splitType, recurring.createdBy,
+            createdAt = 0, deletedAt = null,
+        ),
+        parts.map { ExpensePartEntity(recurring.id, it.memberId, it.paidCents, it.shareCents, it.ruleValue) },
+    ).toDomain()
+    return RecurringExpense(
+        id = recurring.id,
+        description = expense.description,
+        category = expense.category,
+        note = expense.note,
+        money = expense.money,
+        repeat = Repeat.entries.find { it.name == recurring.repeat } ?: Repeat.MONTHLY,
+        firstDate = expense.date,
+        createdBy = expense.createdBy,
+    )
+}

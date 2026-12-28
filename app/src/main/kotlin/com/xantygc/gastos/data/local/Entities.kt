@@ -165,3 +165,45 @@ data class ExpenseChangeEntity(
     val action: String,
     val fields: String,
 )
+
+/** Gasto que se repite, solo en este móvil. Los gastos que genera son normales y sí viajan a los demás. */
+@Entity(
+    tableName = "recurring_expenses",
+    foreignKeys = [
+        ForeignKey(GroupEntity::class, parentColumns = ["id"], childColumns = ["groupId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("groupId")],
+)
+data class RecurringEntity(
+    @PrimaryKey val id: String,
+    val groupId: String,
+    val description: String,
+    val note: String,
+    val category: String,
+    val repeat: String,
+    val firstDate: String,
+    val totalCents: Long,
+    val splitType: SplitType,
+    val createdBy: String,
+)
+
+/** Igual que [ExpensePartEntity], para la plantilla. */
+@Entity(
+    tableName = "recurring_parts",
+    primaryKeys = ["recurringId", "memberId"],
+    foreignKeys = [
+        ForeignKey(RecurringEntity::class, parentColumns = ["id"], childColumns = ["recurringId"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class RecurringPartEntity(
+    val recurringId: String,
+    val memberId: String,
+    val paidCents: Long?,
+    val shareCents: Long?,
+    val ruleValue: Long?,
+)
+
+data class RecurringWithParts(
+    @Embedded val recurring: RecurringEntity,
+    @Relation(parentColumns = ["id"], entityColumns = ["recurringId"]) val parts: List<RecurringPartEntity>,
+)
