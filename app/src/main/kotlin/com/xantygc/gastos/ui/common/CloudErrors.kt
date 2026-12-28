@@ -13,6 +13,7 @@ val CloudError.message: Int
         CloudError.EMAIL_IN_USE -> R.string.cloud_email_in_use
         CloudError.WEAK_PASSWORD -> R.string.cloud_weak_password
         CloudError.GOOGLE_FAILED -> R.string.cloud_google_failed
+        CloudError.GOOGLE_DISMISSED -> R.string.cloud_google_dismissed
         CloudError.TOO_MANY_REQUESTS -> R.string.cloud_too_many_requests
         CloudError.INVITATION_NOT_FOUND -> R.string.cloud_invitation_not_found
         CloudError.INVITATION_EXPIRED -> R.string.cloud_invitation_expired
