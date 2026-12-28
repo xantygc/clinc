@@ -116,6 +116,7 @@
     <string name="cloud_invalid_email">Revisa el correo: no parece válido</string>
     <string name="cloud_email_in_use">Ya hay una cuenta con ese correo. Prueba a iniciar sesión.</string>
     <string name="cloud_weak_password">Elige una contraseña más larga, de 8 caracteres o más</string>
+    <string name="cloud_google_dismissed">No se ha completado el acceso con Google. Si no lo has cancelado tú, entra con tu correo y contraseña.</string>
     <string name="cloud_google_failed">No se ha podido entrar con Google. Prueba con tu correo.</string>
     <string name="cloud_too_many_requests">Demasiados intentos. Espera un rato y vuelve a probar.</string>
     <string name="cloud_invitation_not_found">No hay ninguna invitación con ese código. Revísalo o pide otro.</string>

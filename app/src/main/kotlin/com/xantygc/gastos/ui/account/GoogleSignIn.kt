@@ -12,16 +12,20 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingExcept
 import com.xantygc.gastos.domain.CloudError
 import com.xantygc.gastos.domain.CloudException
 
-/** Abre el selector de cuentas de Google. Devuelve `null` si se cancela. */
-suspend fun requestGoogleIdToken(activity: Activity, clientId: String): String? {
+/**
+ * Abre el selector de cuentas de Google. Si se cierra sin elegir cuenta lanza [CloudError.GOOGLE_DISMISSED]:
+ * Credential Manager también responde así cuando a Google le falta la huella de este APK, y no debe quedar en silencio.
+ */
+suspend fun requestGoogleIdToken(activity: Activity, clientId: String): String {
     val request = GetCredentialRequest.Builder()
         .addCredentialOption(GetSignInWithGoogleOption.Builder(clientId).build())
         .build()
     return try {
         val credential = CredentialManager.create(activity).getCredential(activity, request).credential
         GoogleIdTokenCredential.createFrom(credential.data).idToken
-    } catch (_: GetCredentialCancellationException) {
-        null
+    } catch (e: GetCredentialCancellationException) {
+        Log.w("GoogleSignIn", "Selector de cuentas cerrado sin elegir cuenta", e)
+        throw CloudException(CloudError.GOOGLE_DISMISSED, e)
     } catch (e: GetCredentialException) {
         // Lo más habitual: falta en Firebase la huella SHA-1 con la que se firmó este APK.
         googleFailed(e)
