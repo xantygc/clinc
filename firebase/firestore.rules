@@ -77,6 +77,8 @@ service cloud.firestore {
         && request.resource.data.accountIds == [request.auth.uid]
         && me(request.resource.data) in request.resource.data.members;
       allow update: if validGroup(request.resource.data) && (editsGroup() || joinsWithInvite());
+      // Quien borra su cuenta siendo la única persona del grupo se lo lleva todo por delante.
+      allow delete: if isMember(resource.data) && resource.data.accounts.size() == 1;
 
       function group() {
         return get(groupPath(gid)).data;
@@ -107,6 +109,7 @@ service cloud.firestore {
         }
 
         allow read: if isMember(group());
+        allow delete: if isMember(group()) && onlyMe();
         allow create: if isMember(group())
           && validExpense(request.resource.data)
           && (request.resource.data.createdBy == me(group()) || onlyMe());
@@ -142,6 +145,7 @@ service cloud.firestore {
         }
 
         allow read: if isMember(group());
+        allow delete: if isMember(group()) && onlyMe();
         allow create: if isMember(group())
           && validSettlement(request.resource.data)
           && ((isPending(request.resource.data) && request.resource.data.registeredBy == me(group()))
@@ -159,6 +163,7 @@ service cloud.firestore {
       // Historial de los gastos: solo se añade, y cada cual firma lo suyo.
       match /changes/{id} {
         allow read: if isMember(group());
+        allow delete: if isMember(group()) && onlyMe();
         allow create: if isMember(group())
           && request.resource.data.keys().hasOnly(['expenseId', 'by', 'at', 'action', 'fields', 'updatedAt'])
           && isText(request.resource.data.expenseId, 100)

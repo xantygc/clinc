@@ -18,5 +18,6 @@ val CloudError.message: Int
         CloudError.INVITATION_EXPIRED -> R.string.cloud_invitation_expired
         CloudError.ALREADY_MEMBER -> R.string.cloud_already_member
         CloudError.NOT_ALLOWED -> R.string.cloud_not_allowed
+        CloudError.NEEDS_RECENT_LOGIN -> R.string.cloud_needs_recent_login
         CloudError.UNKNOWN -> R.string.cloud_unknown
     }

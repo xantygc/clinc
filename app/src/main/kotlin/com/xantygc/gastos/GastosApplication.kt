@@ -29,7 +29,7 @@ open class GastosApplication : Application() {
     /** Cuentas y grupos compartidos, o `null` si la app se ha compilado sin los datos de Firebase. */
     val cloud: Cloud? by lazy {
         firebase()?.let { (auth, firestore) ->
-            Cloud(auth, firestore, RoomGroupRepository(database.groupDao()), database.syncDao(), googleClientId())
+            Cloud(auth, firestore, RoomGroupRepository(database.groupDao()), database.syncDao(), googleClientId(), receipts)
         }
     }
 

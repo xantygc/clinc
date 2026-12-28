@@ -160,6 +160,44 @@ class CloudSyncTest {
     }
 
     @Test
+    fun `borrar la cuenta deja sus gastos como antiguo miembro y los demas siguen igual`() = test {
+        val (anaPhone, luisPhone) = sharedPhones()
+        val paid = expense(id(), 900, luis, equal)
+        luisPhone.ledgers.save(group.id, paid)
+        anaPhone.awaitLedger { it.expenses == listOf(paid) }
+        luisPhone.awaitLedger { it.unsent.isEmpty() }
+
+        // Con una contraseña que no es la suya no se borra nada.
+        assertEquals(CloudError.WRONG_CREDENTIALS, errorOf { luisPhone.deleteAccount("otra-contraseña") })
+        assertNotNull(luisPhone.group())
+
+        luisPhone.deleteAccount()
+        assertNull(luisPhone.group())
+        assertNull(luisPhone.cloud.accounts.account.value)
+        val left = anaPhone.awaitGroup { current -> current!!.members.any { it.id == luis && !it.active } }!!
+        assertEquals("Antiguo miembro", left.members.single { it.id == luis }.name)
+        assertEquals(listOf(paid), anaPhone.ledger().expenses)
+        // Esa cuenta ya no existe: no puede volver a entrar.
+        assertEquals(CloudError.WRONG_CREDENTIALS, errorOf { luisPhone.cloud.accounts.signIn(luisPhone.email, Phone.PASSWORD) })
+    }
+
+    @Test
+    fun `quien borra la cuenta siendo la unica persona del grupo se lleva el grupo entero`() = test {
+        val anaPhone = phone()
+        anaPhone.groups.save(group)
+        anaPhone.ledgers.save(group.id, expense(id(), 900, ana, equal))
+        anaPhone.ledgers.save(group.id, Settlement(id(), ana, luis, Cents(100), today, registeredBy = ana))
+        // El grupo solo está en el servidor cuando se comparte.
+        anaPhone.invite(luis)
+        anaPhone.awaitLedger { it.unsent.isEmpty() }
+        assertEquals(true, Emulator.exists("groups/${group.id}"))
+
+        anaPhone.deleteAccount()
+        assertEquals(false, Emulator.exists("groups/${group.id}"))
+        assertNull(anaPhone.group())
+    }
+
+    @Test
     fun `al cerrar sesion se quita el grupo y al volver a entrar se recupera entero`() = test {
         val anaPhone = phone()
         anaPhone.groups.save(group)

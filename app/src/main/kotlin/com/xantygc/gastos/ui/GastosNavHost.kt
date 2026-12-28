@@ -2,7 +2,11 @@ package com.xantygc.gastos.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -22,6 +26,12 @@ import com.xantygc.gastos.domain.MemberId
 import com.xantygc.gastos.domain.SessionRepository
 import com.xantygc.gastos.ui.account.AccountScreen
 import com.xantygc.gastos.ui.account.AccountViewModel
+import com.xantygc.gastos.ui.account.DeleteAccountScreen
+import com.xantygc.gastos.ui.account.DeleteAccountViewModel
+import com.xantygc.gastos.ui.common.label
+import com.xantygc.gastos.ui.export.ExportResult
+import com.xantygc.gastos.ui.export.ExportViewModel
+import java.time.LocalDate
 import com.xantygc.gastos.ui.account.RequireAccount
 import com.xantygc.gastos.ui.balances.BalancesScreen
 import com.xantygc.gastos.ui.common.ScreenScaffold
@@ -67,6 +77,9 @@ internal data class PaymentRoute(val withMember: String? = null)
 internal data object AccountRoute
 
 @Serializable
+internal data object DeleteAccountRoute
+
+@Serializable
 internal data object ShareRoute
 
 @Serializable
@@ -79,6 +92,25 @@ fun GastosNavHost(app: GastosApplication) {
     val groupViewModel = viewModel { GroupViewModel(app.groupRepository, app.ledgerRepository, app.sessionRepository) }
     val source = CurrentGroupSource(app.groupRepository, app.ledgerRepository, app.sessionRepository)
     val cloud = app.cloud
+    val context = LocalContext.current
+    val exportViewModel = viewModel {
+        ExportViewModel(app.groupRepository, app.ledgerRepository, app.sessionRepository, app.contentResolver) {
+            app.getString(it.label)
+        }
+    }
+    val exportFile = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        uri?.let(exportViewModel::export)
+    }
+    val exportName = stringResource(R.string.export_file_name, LocalDate.now())
+    val onExport = { exportFile.launch(exportName) }
+    val exportResult by exportViewModel.result.collectAsStateWithLifecycle()
+    LaunchedEffect(exportResult) {
+        exportResult?.let {
+            val message = if (it == ExportResult.DONE) R.string.export_done else R.string.export_failed
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            exportViewModel.consumeResult()
+        }
+    }
 
     NavHost(nav, startDestination = HomeRoute) {
         composable<HomeRoute> {
@@ -93,6 +125,7 @@ fun GastosNavHost(app: GastosApplication) {
                     onNewExpense = { nav.open(ExpenseRoute()) },
                     onScan = { nav.open(ExpenseRoute(scan = true)) },
                     onOpenHistory = { nav.open(HistoryRoute) },
+                    onExport = onExport,
                     onOpenExpense = { nav.open(ExpenseRoute(it)) },
                     onOpenBalances = { nav.open(BalancesRoute) },
                     onConfirm = groupViewModel::confirm,
@@ -158,7 +191,7 @@ fun GastosNavHost(app: GastosApplication) {
             CloseWhen(state.done, nav)
             PaymentScreen(state, viewModel::edit, viewModel::save, nav.goBack())
         }
-        if (cloud != null) sharingScreens(nav, cloud, source, app.sessionRepository)
+        if (cloud != null) sharingScreens(nav, cloud, source, app.sessionRepository, onExport)
     }
 }
 
@@ -168,10 +201,26 @@ private fun NavGraphBuilder.sharingScreens(
     cloud: Cloud,
     source: CurrentGroupSource,
     sessions: SessionRepository,
+    onExport: () -> Unit,
 ) {
     composable<AccountRoute> {
         val unsentCount by cloud.groups.unsentCount.collectAsStateWithLifecycle(0)
-        AccountScreen(viewModel { AccountViewModel(cloud.accounts) }, cloud.googleClientId, unsentCount, nav.goBack())
+        AccountScreen(
+            viewModel { AccountViewModel(cloud.accounts) },
+            cloud.googleClientId,
+            unsentCount,
+            onExport = onExport,
+            onDelete = { nav.open(DeleteAccountRoute) },
+            onBack = nav.goBack(),
+        )
+    }
+    composable<DeleteAccountRoute> {
+        val formerName = stringResource(R.string.former_member_name)
+        val viewModel = viewModel { DeleteAccountViewModel(cloud.accounts, formerName) }
+        val state by viewModel.state.collectAsStateWithLifecycle()
+        // Con la cuenta borrada ya no hay nada que enseñar: se vuelve al inicio.
+        LaunchedEffect(state.done) { if (state.done) nav.popBackStack(HomeRoute, inclusive = false) }
+        DeleteAccountScreen(viewModel, cloud.googleClientId, nav.goBack())
     }
     composable<ShareRoute> {
         val viewModel = viewModel { ShareViewModel(source, cloud.groups) }

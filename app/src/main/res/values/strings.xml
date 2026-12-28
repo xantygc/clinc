@@ -122,6 +122,7 @@
     <string name="cloud_invitation_expired">La invitación ha caducado o ya se ha usado. Pide otra.</string>
     <string name="cloud_already_member">Ya estás en ese grupo</string>
     <string name="cloud_not_allowed">No tienes permiso para hacer este cambio</string>
+    <string name="cloud_needs_recent_login">Por seguridad, vuelve a identificarte e inténtalo de nuevo.</string>
     <string name="cloud_unknown">Algo ha fallado. Vuelve a intentarlo dentro de un rato.</string>
 
     <!-- Cuenta -->
@@ -152,6 +153,25 @@
         <item quantity="one">Hay %1$d cambio que aún no se ha enviado y se perderá si cierras la sesión ahora.</item>
         <item quantity="other">Hay %1$d cambios que aún no se han enviado y se perderán si cierras la sesión ahora.</item>
     </plurals>
+
+    <!-- Tus datos -->
+    <string name="your_data">Tus datos</string>
+    <string name="your_data_help">Puedes llevarte una copia de tus gastos y pagos en un archivo CSV, o borrar tu cuenta cuando quieras.</string>
+    <string name="export_data">Exportar mis datos (CSV)</string>
+    <string name="export_file_name">clinc-datos-%1$tF.csv</string>
+    <string name="export_done">Datos exportados</string>
+    <string name="export_failed">No se ha podido guardar el archivo</string>
+    <string name="delete_account">Borrar mi cuenta</string>
+    <string name="delete_account_what">Qué pasa al borrarla</string>
+    <string name="delete_account_removed">Se borran tu cuenta y el acceso con tu correo, y sales de todos los grupos compartidos. Se quitan de este móvil esos grupos y las fotos de sus tickets.</string>
+    <string name="delete_account_stays">Tus gastos y pagos siguen en cada grupo a nombre de «Antiguo miembro», porque las cuentas de los demás dependen de ellos. Si eres la única persona de un grupo, se borra el grupo entero. Esto no se puede deshacer.</string>
+    <string name="delete_account_debts">Borrar la cuenta no depende de que estés en paz: si debes dinero, la deuda sigue contando en el grupo.</string>
+    <string name="delete_account_export_first">Los grupos que solo están en este móvil no se tocan. Exporta antes tus datos si quieres conservarlos.</string>
+    <string name="delete_account_confirm_title">Confirma que eres tú</string>
+    <string name="delete_account_google">Vas a volver a elegir la cuenta de Google %1$s.</string>
+    <string name="delete_account_action">Borrar mi cuenta definitivamente</string>
+    <string name="deleting_account">Borrando la cuenta…</string>
+    <string name="former_member_name">Antiguo miembro</string>
 
     <!-- Compartir el grupo -->
     <string name="share_group">Compartir grupo</string>

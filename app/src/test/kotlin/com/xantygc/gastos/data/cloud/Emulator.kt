@@ -41,6 +41,14 @@ object Emulator {
         get(links.findAll(codes).last().groupValues[1])
     }
 
+    /** Lo que hay guardado de verdad en el servidor, leído como administrador y sin pasar por las reglas. */
+    fun exists(path: String): Boolean {
+        val url = "http://$firestoreHost/v1/projects/$PROJECT/databases/(default)/documents/$path"
+        val connection = URI(url).toURL().openConnection() as HttpURLConnection
+        connection.setRequestProperty("Authorization", "Bearer owner")
+        return connection.responseCode == 200
+    }
+
     private fun get(url: String): String {
         val connection = URI(url).toURL().openConnection() as HttpURLConnection
         return connection.inputStream.bufferedReader().readText()

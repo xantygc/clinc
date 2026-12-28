@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -30,13 +31,28 @@ import com.xantygc.gastos.ui.common.SectionTitle
 import com.xantygc.gastos.ui.common.message
 
 @Composable
-fun AccountScreen(viewModel: AccountViewModel, googleClientId: String?, unsentCount: Int, onBack: () -> Unit) {
+fun AccountScreen(
+    viewModel: AccountViewModel,
+    googleClientId: String?,
+    unsentCount: Int,
+    onExport: () -> Unit,
+    onDelete: () -> Unit,
+    onBack: () -> Unit,
+) {
     ScreenScaffold(stringResource(R.string.account), onBack) {
         RequireAccount(viewModel, googleClientId) { account ->
             Text(stringResource(R.string.signed_in_as, account.email), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(R.string.sign_out_help))
             if (unsentCount > 0) ErrorText(pluralStringResource(R.plurals.sign_out_unsent, unsentCount, unsentCount))
             OutlinedButton(viewModel::signOut) { Text(stringResource(R.string.sign_out)) }
+
+            SectionTitle(stringResource(R.string.your_data))
+            Text(stringResource(R.string.your_data_help))
+            OutlinedButton(onExport) { Text(stringResource(R.string.export_data)) }
+            OutlinedButton(
+                onClick = onDelete,
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            ) { Text(stringResource(R.string.delete_account)) }
         }
     }
 }

@@ -73,6 +73,9 @@ interface SyncDao : GroupDao, LedgerDao {
     @Query("UPDATE shared_groups SET changesCursor = MAX(changesCursor, :cursor) WHERE groupId = :groupId")
     suspend fun advanceChanges(groupId: String, cursor: Long)
 
+    @Query("SELECT id FROM expenses WHERE groupId IN (SELECT groupId FROM shared_groups)")
+    suspend fun sharedExpenseIds(): List<String>
+
     @Query("DELETE FROM groups WHERE id = :groupId")
     suspend fun deleteGroup(groupId: String)
 

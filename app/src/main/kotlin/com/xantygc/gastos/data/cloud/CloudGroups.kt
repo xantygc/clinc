@@ -180,7 +180,7 @@ class CloudGroups(
 }
 
 /** Varios campos a la vez, con rutas que pueden llevar identificadores con guiones. */
-private fun Transaction.update(document: DocumentReference, changes: Map<FieldPath, Any?>) {
+internal fun Transaction.update(document: DocumentReference, changes: Map<FieldPath, Any?>) {
     val (first, rest) = changes.entries.toList().let { it.first() to it.drop(1) }
     update(document, first.key, first.value, *rest.flatMap { listOf(it.key, it.value) }.toTypedArray())
 }

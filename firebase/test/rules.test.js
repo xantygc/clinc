@@ -162,6 +162,19 @@ test("los gastos los apunta uno mismo y los corrige cualquier miembro", async ()
   await assertFails(deleteDoc(doc(as("uAna"), path)));
 });
 
+test("un grupo solo se borra, con sus movimientos, cuando queda una única cuenta", async () => {
+  await seed("groups/casa", group(shared));
+  await seed("groups/casa/expenses/1", expense("ana"));
+  await seed("groups/casa/settlements/1", settlement());
+  await seed("groups/casa/changes/1", { expenseId: "1", by: "ana", at: Timestamp.now(), action: "CREATED", fields: [], updatedAt: Timestamp.now() });
+  const paths = ["groups/casa/expenses/1", "groups/casa/settlements/1", "groups/casa/changes/1", "groups/casa"];
+  for (const path of paths) await assertFails(deleteDoc(doc(as("uAna"), path)));
+
+  await seed("groups/casa", group());
+  for (const path of paths) await assertFails(deleteDoc(doc(as("uOtro"), path)));
+  for (const path of paths) await assertSucceeds(deleteDoc(doc(as("uAna"), path)));
+});
+
 test("un gasto con datos imposibles se rechaza", async () => {
   await seed("groups/casa", group(shared));
   const money = expense("ana").money;

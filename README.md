@@ -39,6 +39,11 @@ Cada alta, cambio o borrado de un gasto anota quién, cuándo y el valor anterio
 
 Para conectar la app con Firebase, sigue [`firebase/README.md`](firebase/README.md). Sin `app/google-services.json` compila y funciona igual, pero sin cuentas ni grupos compartidos.
 
+## Tus datos: exportar y borrar la cuenta
+- **Exportar** (menú de la pantalla principal o pantalla de cuenta): un CSV con `;`, coma decimal y BOM UTF-8 (se abre bien en Excel) con los gastos y los pagos propios de todos los grupos del móvil, incluido lo borrado y rechazado. Los textos que empiezan por `=`, `+`, `-` o `@` llevan una comilla delante para que no se ejecuten como fórmula. Funciona sin cuenta.
+- **Borrar la cuenta** (pantalla de cuenta): pide volver a identificarse (contraseña o selector de Google). La cuenta sale de cada grupo compartido en una transacción, sus gastos siguen a nombre de «Antiguo miembro» y se anulan los porcentajes; si era la única cuenta, se borran el grupo y todos sus documentos. Nunca se bloquea por deudas. Después se borra la cuenta de Firebase y, en el móvil, los grupos compartidos y las fotos de sus tickets.
+- Límites conocidos, sin Cloud Functions: una invitación sin usar (máx. 7 días) conserva el nombre del miembro hasta caducar, y si se corta la conexión a mitad quedan grupos ya abandonados y otros no; volver a pulsar borrar lo completa.
+
 ## Requisitos
 
 - JDK 17 o superior (se probó con 21).

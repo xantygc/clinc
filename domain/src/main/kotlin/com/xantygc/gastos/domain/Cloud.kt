@@ -12,6 +12,7 @@ enum class CloudError {
     EMAIL_IN_USE,
     WEAK_PASSWORD,
     GOOGLE_FAILED,
+    NEEDS_RECENT_LOGIN,
     TOO_MANY_REQUESTS,
     INVITATION_NOT_FOUND,
     INVITATION_EXPIRED,
@@ -23,7 +24,14 @@ enum class CloudError {
 class CloudException(val error: CloudError, cause: Throwable? = null) : Exception(error.name, cause)
 
 /** Hasta que el correo no está [verified], la cuenta no puede ver ni compartir grupos. */
-data class Account(val uid: String, val email: String, val verified: Boolean)
+/** [usesGoogle] es `true` si entra con Google, y `false` si lo hace con correo y contraseña. */
+data class Account(val uid: String, val email: String, val verified: Boolean, val usesGoogle: Boolean = false)
+
+/** Prueba de que quien pide una operación delicada es de verdad el dueño de la cuenta. */
+sealed interface Reauthentication {
+    data class Password(val password: String) : Reauthentication
+    data class Google(val idToken: String) : Reauthentication
+}
 
 /** Cuenta con la que se comparten grupos. Todas las funciones pueden lanzar [CloudException]. */
 interface AccountRepository {
@@ -43,6 +51,14 @@ interface AccountRepository {
 
     /** Vuelve a consultar la cuenta, para saber si ya se ha verificado el correo. */
     suspend fun refresh()
+
+    /**
+     * Borra la cuenta. Sale de todos los grupos compartidos, aunque deba dinero: sus gastos siguen en
+     * ellos a nombre de «Antiguo miembro», porque los saldos de los demás dependen de ellos, y si era
+     * la única persona del grupo se borra el grupo entero. Quita también de este móvil los grupos
+     * compartidos y las fotos de sus tickets.
+     */
+    suspend fun delete(proof: Reauthentication, formerMemberName: String)
 
     /** Cierra la sesión y quita de este móvil los grupos compartidos, que siguen estando en la cuenta. */
     suspend fun signOut()

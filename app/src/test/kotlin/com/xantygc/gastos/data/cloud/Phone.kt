@@ -37,7 +37,7 @@ class Phone(private val groupId: String) {
     val ledgers = RoomLedgerRepository(groups, database.ledgerDao())
     private val firebase = Emulator.firebase(context)
     private val firestore: FirebaseFirestore = firebase.second
-    val cloud = Cloud(firebase.first, firestore, groups, database.syncDao(), googleClientId = null)
+    val cloud = Cloud(firebase.first, firestore, groups, database.syncDao(), googleClientId = null, receipts = NoReceipts)
     private val scope = CoroutineScope(Dispatchers.Default)
     private var sync: Job? = null
 
@@ -53,6 +53,9 @@ class Phone(private val groupId: String) {
     fun start() {
         sync = scope.launch { cloud.sync.run() }
     }
+
+    suspend fun deleteAccount(password: String = PASSWORD) =
+        cloud.accounts.delete(com.xantygc.gastos.domain.Reauthentication.Password(password), "Antiguo miembro")
 
     suspend fun stop() = sync!!.cancelAndJoin()
 
@@ -91,4 +94,12 @@ class Phone(private val groupId: String) {
     companion object {
         const val PASSWORD = "contraseña-larga"
     }
+}
+
+/** Móviles de prueba sin fotos. */
+object NoReceipts : com.xantygc.gastos.data.receipt.Receipts {
+    override suspend fun import(photo: android.net.Uri): java.io.File? = null
+    override suspend fun read(photo: java.io.File) = emptyList<com.xantygc.gastos.domain.TextLine>()
+    override fun find(expenseId: String): java.io.File? = null
+    override suspend fun attach(expenseId: String, photo: java.io.File?) = Unit
 }

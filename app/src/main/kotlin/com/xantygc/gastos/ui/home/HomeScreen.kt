@@ -74,6 +74,7 @@ class HomeActions(
     val onNewExpense: () -> Unit,
     val onScan: () -> Unit,
     val onOpenHistory: () -> Unit,
+    val onExport: () -> Unit,
     val onOpenExpense: (String) -> Unit,
     val onOpenBalances: () -> Unit,
     val onConfirm: (Settlement) -> Unit,
@@ -219,6 +220,13 @@ private fun GroupSelector(state: GroupUiState.Ready, actions: HomeActions) {
                 onClick = {
                     open = false
                     actions.onNewGroup()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.export_data)) },
+                onClick = {
+                    open = false
+                    actions.onExport()
                 },
             )
             DropdownMenuItem(

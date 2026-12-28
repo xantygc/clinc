@@ -5,6 +5,7 @@ import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseAuthWeakPasswordException
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -36,6 +37,7 @@ internal suspend fun <T> cloudCall(action: suspend () -> T): T = try {
 private fun FirebaseAuthException.toCloudError() = when (this) {
     // Es subclase de la de credenciales, así que tiene que ir antes.
     is FirebaseAuthWeakPasswordException -> CloudError.WEAK_PASSWORD
+    is FirebaseAuthRecentLoginRequiredException -> CloudError.NEEDS_RECENT_LOGIN
     is FirebaseAuthUserCollisionException -> CloudError.EMAIL_IN_USE
     is FirebaseAuthInvalidUserException -> CloudError.WRONG_CREDENTIALS
     is FirebaseAuthInvalidCredentialsException ->
