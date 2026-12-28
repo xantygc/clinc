@@ -1,0 +1,112 @@
+package com.xantygc.gastos.data.local
+
+import androidx.room3.ColumnInfo
+import androidx.room3.Embedded
+import androidx.room3.Entity
+import androidx.room3.ForeignKey
+import androidx.room3.Index
+import androidx.room3.PrimaryKey
+import androidx.room3.Relation
+
+// Las fechas se guardan en ISO-8601 (texto), los instantes en milisegundos y los importes en céntimos.
+
+@Entity(tableName = "groups")
+data class GroupEntity(@PrimaryKey val id: String, val name: String, val maxMembers: Int)
+
+@Entity(
+    tableName = "members",
+    primaryKeys = ["groupId", "id"],
+    foreignKeys = [
+        ForeignKey(GroupEntity::class, parentColumns = ["id"], childColumns = ["groupId"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class MemberEntity(
+    val groupId: String,
+    val id: String,
+    val position: Int,
+    val name: String,
+    val active: Boolean,
+    /** Parte del reparto por defecto, en centésimas de punto. Nulo en todos si es a partes iguales. */
+    val defaultBasisPoints: Int?,
+)
+
+data class GroupWithMembers(
+    @Embedded val group: GroupEntity,
+    @Relation(parentColumns = ["id"], entityColumns = ["groupId"]) val members: List<MemberEntity>,
+)
+
+enum class SplitType { EQUAL, PERCENT, EXACT }
+
+@Entity(
+    tableName = "expenses",
+    foreignKeys = [
+        ForeignKey(GroupEntity::class, parentColumns = ["id"], childColumns = ["groupId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("groupId")],
+)
+data class ExpenseEntity(
+    @PrimaryKey val id: String,
+    val groupId: String,
+    val description: String,
+    val note: String,
+    val category: String,
+    val date: String,
+    val totalCents: Long,
+    val splitType: SplitType,
+    val createdBy: String,
+    val createdAt: Long,
+    val deletedAt: Long?,
+)
+
+/** Lo que pone cada persona en un gasto. Un valor nulo significa que no aparece en esa parte. */
+@Entity(
+    tableName = "expense_parts",
+    primaryKeys = ["expenseId", "memberId"],
+    foreignKeys = [
+        ForeignKey(ExpenseEntity::class, parentColumns = ["id"], childColumns = ["expenseId"], onDelete = ForeignKey.CASCADE),
+    ],
+)
+data class ExpensePartEntity(
+    val expenseId: String,
+    val memberId: String,
+    val paidCents: Long?,
+    val shareCents: Long?,
+    /** Según [ExpenseEntity.splitType]: 1 si participa, centésimas de punto o céntimos. */
+    val ruleValue: Long?,
+)
+
+data class ExpenseWithParts(
+    @Embedded val expense: ExpenseEntity,
+    @Relation(parentColumns = ["id"], entityColumns = ["expenseId"]) val parts: List<ExpensePartEntity>,
+)
+
+enum class SettlementStatus { PENDING, CONFIRMED, REJECTED }
+
+@Entity(
+    tableName = "settlements",
+    foreignKeys = [
+        ForeignKey(GroupEntity::class, parentColumns = ["id"], childColumns = ["groupId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("groupId")],
+)
+data class SettlementEntity(
+    @PrimaryKey val id: String,
+    val groupId: String,
+    @ColumnInfo(name = "fromMember") val from: String,
+    @ColumnInfo(name = "toMember") val to: String,
+    val amountCents: Long,
+    val date: String,
+    val registeredBy: String,
+    val status: SettlementStatus,
+    val resolvedBy: String?,
+    val resolvedAt: Long?,
+    val rejectionReason: String?,
+)
+
+/** Fila única con el grupo que se está viendo en este móvil. */
+@Entity(tableName = "selection")
+data class SelectionEntity(@PrimaryKey val id: Int = 0, val groupId: String)
+
+/** Quién usa este móvil en cada grupo. */
+@Entity(tableName = "identities")
+data class IdentityEntity(@PrimaryKey val groupId: String, val memberId: String)

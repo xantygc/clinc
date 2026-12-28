@@ -34,11 +34,16 @@ data class ExpenseMoney(
     }
 }
 
+/** [description] y [note] pueden estar vacíos: lo único obligatorio de un gasto es el importe. */
 data class Expense(
     val id: String,
     val description: String,
     val date: LocalDate,
     val money: ExpenseMoney,
+    val createdBy: MemberId,
+    val createdAt: Instant,
+    val category: Category = Category.OTHER,
+    val note: String = "",
     val deletedAt: Instant? = null,
 ) {
     val countsInBalance: Boolean get() = deletedAt == null && money.isValid

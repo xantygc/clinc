@@ -2,16 +2,20 @@
 
 App Android gratuita y sin anuncios para llevar gastos compartidos en pareja o en familia: se apunta un gasto a mano o con la foto del ticket, se reparte y la app dice quién debe a quién. Las liquidaciones solo se registran (la app no mueve dinero) y las confirma la otra parte del pago.
 
-Estado: **esqueleto**. Hay un núcleo de dominio probado y una pantalla de inicio provisional. Aún no hay pantallas completas, Firebase ni OCR. La especificación completa está en el documento de requisitos y arquitectura del proyecto.
+Estado: **MVP local**. Se pueden crear grupos, apuntar y editar gastos con cualquier reparto, ver quién debe a quién y registrar y confirmar pagos. Los datos se guardan solo en el móvil: aún no hay cuentas, sincronización con Firebase ni OCR. Mientras tanto, en el inicio se elige a mano quién está usando la app. La especificación completa está en el documento de requisitos y arquitectura del proyecto.
 
 ## Estructura
 
 | Módulo | Contenido |
 | --- | --- |
 | `domain` | Kotlin puro, sin Android ni Firebase: importes en céntimos, repartos, saldos, pagos sugeridos y ciclo de las liquidaciones. |
-| `app` | Aplicación Android (Jetpack Compose). `ui` muestra datos, `data` implementa los repositorios (hoy en memoria; después Firestore) y habla con `domain`. |
+| `app` | Aplicación Android (Jetpack Compose). `ui` muestra datos y habla con `domain`; `data/local` implementa los repositorios con Room. `GastosApplication` es el único sitio que elige la implementación, así que pasar a Firestore no toca las pantallas. |
 
 Reglas de cálculo (probadas en `domain/src/test`): los importes son céntimos enteros; las cuotas de un reparto suman siempre el total, y los céntimos sobrantes van a los mayores restos y, en empate, a quien pagó; el saldo se calcula siempre a partir de los movimientos y la suma de saldos es cero; una liquidación solo cambia el saldo cuando la confirma la otra parte.
+
+## Base de datos local
+
+Room 3, con el esquema de cada versión en `app/schemas`. Al cambiar una entidad hay que subir la versión de `GastosDatabase` y añadir una migración: no hay borrado automático, porque los datos no están en ningún otro sitio.
 
 ## Requisitos
 
@@ -22,7 +26,7 @@ Reglas de cálculo (probadas en `domain/src/test`): los importes son céntimos e
 ## Compilar, probar y ejecutar
 
 ```sh
-./gradlew test             # tests unitarios de domain y app
+./gradlew test             # tests de domain y app, incluidos los que recorren las pantallas (Robolectric)
 ./gradlew :domain:test     # solo el dominio, sin Android SDK
 ./gradlew lintDebug        # análisis estático
 ./gradlew assembleDebug    # APK en app/build/outputs/apk/debug/
