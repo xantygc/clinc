@@ -7,6 +7,8 @@ import com.xantygc.gastos.data.receipt.Receipts
 import com.xantygc.gastos.domain.Expense
 import com.xantygc.gastos.domain.ExpenseChange
 import com.xantygc.gastos.domain.LedgerRepository
+import com.xantygc.gastos.domain.RecurringExpense
+import com.xantygc.gastos.domain.RecurringRepository
 import com.xantygc.gastos.domain.Ticket
 import com.xantygc.gastos.domain.readTicket
 import com.xantygc.gastos.ui.CurrentGroup
@@ -48,6 +50,7 @@ class ExpenseViewModel(
     private val ledgers: LedgerRepository,
     private val receipts: Receipts,
     private val clock: Clock = Clock.systemDefaultZone(),
+    private val recurring: RecurringRepository? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ExpenseUiState())
     val state: StateFlow<ExpenseUiState> = mutableState.asStateFlow()
@@ -110,6 +113,18 @@ class ExpenseViewModel(
                 category = form.category,
                 note = form.note.trim(),
             ),
+            template = form.repeat?.takeIf { original == null }?.let { repeat ->
+                RecurringExpense(
+                    id = id,
+                    description = form.description.trim(),
+                    category = form.category,
+                    note = form.note.trim(),
+                    money = money,
+                    repeat = repeat,
+                    firstDate = form.date,
+                    createdBy = current.me,
+                )
+            },
         )
     }
 
@@ -118,12 +133,14 @@ class ExpenseViewModel(
         original?.let { store(it.copy(deletedAt = clock.instant())) }
     }
 
-    private fun store(expense: Expense) {
+    private fun store(expense: Expense, template: RecurringExpense? = null) {
         if (state.value.saving) return
         mutableState.update { it.copy(saving = true) }
         viewModelScope.launch {
             val change = ExpenseChange.between(original, expense, UUID.randomUUID().toString(), current.me, clock.instant())
             if (change != null) ledgers.save(current.group.id, expense, change)
+            // Después del primer gasto: así el generador nunca lo crea antes de que exista.
+            if (template != null) recurring?.save(current.group.id, template)
             receipts.attach(id, state.value.receipt.photo)
             mutableState.update { it.copy(done = true) }
         }

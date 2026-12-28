@@ -75,9 +75,14 @@ fun RequireAccount(
 }
 
 @Composable
-private fun SignInForm(state: AccountUiState, viewModel: AccountViewModel, googleClientId: String?) {
+internal fun SignInForm(
+    state: AccountUiState,
+    viewModel: AccountViewModel,
+    googleClientId: String?,
+    showReason: Boolean = true,
+) {
     val activity = LocalActivity.current
-    Text(stringResource(R.string.sign_in_reason))
+    if (showReason) Text(stringResource(R.string.sign_in_reason))
     if (googleClientId != null && activity != null) {
         Button(
             onClick = { viewModel.signInWithGoogle { requestGoogleIdToken(activity, googleClientId) } },
@@ -121,7 +126,7 @@ private fun SignInForm(state: AccountUiState, viewModel: AccountViewModel, googl
 }
 
 @Composable
-private fun VerifyEmail(account: Account, state: AccountUiState, viewModel: AccountViewModel) {
+internal fun VerifyEmail(account: Account, state: AccountUiState, viewModel: AccountViewModel) {
     SectionTitle(stringResource(R.string.verify_title))
     Text(stringResource(R.string.verify_text, account.email))
     Feedback(state)

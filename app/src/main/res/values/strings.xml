@@ -262,4 +262,21 @@
         <item quantity="one">%d gasto</item>
         <item quantity="other">%d gastos</item>
     </plurals>
+    <string name="repeat">Repetir</string>
+    <string name="repeat_never">No se repite</string>
+    <string name="repeat_weekly">Cada semana</string>
+    <string name="repeat_monthly">Cada mes</string>
+    <string name="repeat_yearly">Cada año</string>
+    <string name="recurring">Gastos recurrentes</string>
+    <string name="recurring_help">Cada vez que abres la app se apuntan los gastos que ya tocan. Solo se generan desde el móvil donde los creaste.</string>
+    <string name="recurring_empty">No has creado ningún gasto que se repita. Al apuntar un gasto nuevo puedes elegir «Repetir».</string>
+    <string name="recurring_next">Próximo: %1$s</string>
+    <string name="recurring_stop">Dejar de repetir</string>
+    <string name="recurring_stop_question">¿Dejar de repetir este gasto?</string>
+    <string name="recurring_stop_text">Los gastos que ya se han apuntado se quedan. No se apuntarán más.</string>
+    <string name="login_logo">Logotipo de la app: dos monedas que chocan</string>
+    <string name="login_title">Bienvenido a %1$s</string>
+    <string name="login_text">Entra para compartir los gastos con tu pareja o tu familia y tener tus grupos en todos tus móviles.</string>
+    <string name="login_skip">Continuar sin cuenta</string>
+    <string name="login_skip_help">Sin cuenta la app funciona solo en este móvil. Podrás entrar más tarde desde el menú.</string>
 </resources>

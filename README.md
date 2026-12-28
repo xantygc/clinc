@@ -44,6 +44,16 @@ Para conectar la app con Firebase, sigue [`firebase/README.md`](firebase/README.
 - **Borrar la cuenta** (pantalla de cuenta): pide volver a identificarse (contraseña o selector de Google). La cuenta sale de cada grupo compartido en una transacción, sus gastos siguen a nombre de «Antiguo miembro» y se anulan los porcentajes; si era la única cuenta, se borran el grupo y todos sus documentos. Nunca se bloquea por deudas. Después se borra la cuenta de Firebase y, en el móvil, los grupos compartidos y las fotos de sus tickets.
 - Límites conocidos, sin Cloud Functions: una invitación sin usar (máx. 7 días) conserva el nombre del miembro hasta caducar, y si se corta la conexión a mitad quedan grupos ya abandonados y otros no; volver a pulsar borrar lo completa.
 
+## Gastos recurrentes
+
+Al apuntar un gasto nuevo se puede elegir «Repetir» (cada semana, mes o año). La plantilla se guarda en Room (`recurring_expenses`) y `RecurringGenerator` apunta, al abrir la app, los gastos que ya han vencido. Cada gasto generado es normal: viaja por la bandeja de salida y se ve igual en los demás móviles. Su identificador y su fecha de creación salen solo de la plantilla y de la fecha, así que generarlo dos veces escribe lo mismo, y uno que ya existe, aunque esté borrado, no se vuelve a crear. Un gasto del 31 cae el último día de los meses cortos. Si la app lleva mucho sin abrirse se generan como mucho 120 de golpe.
+
+Límite conocido: la plantilla vive solo en el móvil que la creó, así que los gastos se generan solo cuando se abre la app en ese móvil. Compartir las plantillas exigiría cambiar las reglas de Firestore.
+
+## Pantalla de entrada
+
+Con Firebase, lo primero que sale es la pantalla de entrada (`LoginScreen`): logotipo, bienvenida, «Continuar con Google» y correo y contraseña (entrar o registrarse). «Continuar sin cuenta» deja usar la app solo en este móvil; se recuerda en `LoginChoice` y se olvida al entrar con una cuenta verificada, así que tras cerrar sesión vuelve la entrada. Sin `google-services.json` no hay cuentas y la pantalla no sale.
+
 ## Requisitos
 
 - JDK 17 o superior (se probó con 21).

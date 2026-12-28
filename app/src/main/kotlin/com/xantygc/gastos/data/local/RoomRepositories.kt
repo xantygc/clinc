@@ -7,6 +7,8 @@ import com.xantygc.gastos.domain.GroupRepository
 import com.xantygc.gastos.domain.Ledger
 import com.xantygc.gastos.domain.LedgerRepository
 import com.xantygc.gastos.domain.MemberId
+import com.xantygc.gastos.domain.RecurringExpense
+import com.xantygc.gastos.domain.RecurringRepository
 import com.xantygc.gastos.domain.Session
 import com.xantygc.gastos.domain.SessionRepository
 import com.xantygc.gastos.domain.Settlement
@@ -53,4 +55,14 @@ class RoomSessionRepository(private val dao: SessionDao) : SessionRepository {
     override suspend fun selectGroup(groupId: String) = dao.upsert(SelectionEntity(groupId = groupId))
 
     override suspend fun actAs(groupId: String, member: MemberId) = dao.upsert(IdentityEntity(groupId, member.value))
+}
+
+class RoomRecurringRepository(private val dao: RecurringDao) : RecurringRepository {
+    override fun recurring(groupId: String): Flow<List<RecurringExpense>> =
+        dao.recurring(groupId).map { rows -> rows.map { it.toDomain() } }
+
+    override suspend fun save(groupId: String, recurring: RecurringExpense) =
+        dao.save(recurring.toEntity(groupId), recurring.partEntities())
+
+    override suspend fun stop(recurringId: String) = dao.delete(recurringId)
 }

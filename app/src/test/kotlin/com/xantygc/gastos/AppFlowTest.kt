@@ -1,6 +1,7 @@
 package com.xantygc.gastos
 
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
@@ -161,6 +162,30 @@ class AppFlowTest {
         waitFor("Pagó 30,00 € · le tocaban 15,00 €")
         waitFor("Pagó 0,00 € · le tocaban 15,00 €")
         screenshot("11-resumen-mensual")
+    }
+
+    @Test
+    fun `un gasto se puede repetir cada mes y dejar de repetirse`() {
+        createGroup()
+        waitFor("Nuevo gasto").performClick()
+        waitFor("Importe").performTextInput("800")
+        compose.onNodeWithText("Concepto (opcional)").performTextInput("Alquiler")
+        compose.onNodeWithText("Cada mes").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar").performClick()
+        waitFor("Luis te debe 400,00 €")
+
+        // El primer gasto se apunta una sola vez, aunque la plantilla ya exista.
+        compose.onAllNodesWithText("Alquiler").assertCountEquals(1)
+
+        compose.onNodeWithText("Casa").performClick()
+        waitFor("Gastos recurrentes").performClick()
+        waitFor("Alquiler · 800,00 €")
+        waitFor("Cada mes")
+        waitFor("Próximo", substring = true)
+        screenshot("12-gastos-recurrentes")
+        compose.onNodeWithText("Dejar de repetir").performClick()
+        compose.onAllNodesWithText("Dejar de repetir").onLast().performClick()
+        waitFor("No has creado ningún gasto que se repita", substring = true)
     }
 
     private fun createGroup() {

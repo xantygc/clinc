@@ -26,6 +26,7 @@ import com.xantygc.gastos.domain.MemberId
 import com.xantygc.gastos.domain.SessionRepository
 import com.xantygc.gastos.ui.account.AccountScreen
 import com.xantygc.gastos.ui.account.AccountViewModel
+import com.xantygc.gastos.ui.account.LoginScreen
 import com.xantygc.gastos.ui.account.DeleteAccountScreen
 import com.xantygc.gastos.ui.account.DeleteAccountViewModel
 import com.xantygc.gastos.ui.common.label
@@ -44,6 +45,9 @@ import com.xantygc.gastos.ui.home.HomeActions
 import com.xantygc.gastos.ui.home.HomeScreen
 import com.xantygc.gastos.ui.home.SharingActions
 import com.xantygc.gastos.ui.summary.SummaryScreen
+import com.xantygc.gastos.ui.recurring.RecurringScreen
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import com.xantygc.gastos.ui.payment.PaymentScreen
 import com.xantygc.gastos.ui.payment.PaymentViewModel
 import com.xantygc.gastos.ui.sharing.JoinGroup
@@ -73,6 +77,9 @@ internal data object HistoryRoute
 @Serializable
 internal data object SummaryRoute
 
+@Serializable
+internal data object RecurringRoute
+
 /** [withMember] es la persona con la que se liquida, si se sabe. */
 @Serializable
 internal data class PaymentRoute(val withMember: String? = null)
@@ -89,11 +96,32 @@ internal data object ShareRoute
 @Serializable
 internal data object JoinRoute
 
+/** Con Firebase, lo primero es la pantalla de entrada; sin cuenta se puede seguir, solo en este móvil. */
 @Composable
 fun GastosNavHost(app: GastosApplication) {
+    val cloud = app.cloud
+    if (cloud == null) {
+        GastosApp(app)
+        return
+    }
+    val accountViewModel = viewModel { AccountViewModel(cloud.accounts) }
+    val account by accountViewModel.account.collectAsStateWithLifecycle()
+    val skipped by app.loginChoice.skipped.collectAsStateWithLifecycle()
+    val verified = account?.verified == true
+    // Tras entrar con una cuenta se olvida el «seguir sin cuenta»: al cerrar sesión vuelve la pantalla de entrada.
+    LaunchedEffect(verified) { if (verified) app.loginChoice.setSkipped(false) }
+    if (verified || skipped) {
+        GastosApp(app)
+    } else {
+        LoginScreen(accountViewModel, cloud.googleClientId, stringResource(R.string.app_name)) { app.loginChoice.setSkipped(true) }
+    }
+}
+
+@Composable
+private fun GastosApp(app: GastosApplication) {
     val nav = rememberNavController()
     // Se crea fuera del NavHost para que el inicio y los saldos compartan el mismo estado.
-    val groupViewModel = viewModel { GroupViewModel(app.groupRepository, app.ledgerRepository, app.sessionRepository) }
+    val groupViewModel = viewModel { GroupViewModel(app.groupRepository, app.ledgerRepository, app.sessionRepository, generator = app.recurringGenerator) }
     val source = CurrentGroupSource(app.groupRepository, app.ledgerRepository, app.sessionRepository)
     val cloud = app.cloud
     val context = LocalContext.current
@@ -130,6 +158,7 @@ fun GastosNavHost(app: GastosApplication) {
                     onScan = { nav.open(ExpenseRoute(scan = true)) },
                     onOpenHistory = { nav.open(HistoryRoute) },
                     onOpenSummary = { nav.open(SummaryRoute) },
+                    onOpenRecurring = { nav.open(RecurringRoute) },
                     onExport = onExport,
                     onOpenExpense = { nav.open(ExpenseRoute(it)) },
                     onOpenBalances = { nav.open(BalancesRoute) },
@@ -169,6 +198,15 @@ fun GastosNavHost(app: GastosApplication) {
             val state by groupViewModel.state.collectAsStateWithLifecycle()
             (state as? GroupUiState.Ready)?.let { SummaryScreen(it.current, nav.goBack()) }
         }
+        composable<RecurringRoute> {
+            val state by groupViewModel.state.collectAsStateWithLifecycle()
+            (state as? GroupUiState.Ready)?.let { ready ->
+                val groupId = ready.current.group.id
+                val items by remember(groupId) { app.recurringRepository.recurring(groupId) }.collectAsStateWithLifecycle(emptyList())
+                val scope = rememberCoroutineScope()
+                RecurringScreen(items, LocalDate.now(), { item -> scope.launch { app.recurringRepository.stop(item.id) } }, nav.goBack())
+            }
+        }
         composable<GroupFormRoute> { entry ->
             val editCurrent = entry.toRoute<GroupFormRoute>().editCurrent
             val viewModel = viewModel { GroupFormViewModel(editCurrent, source, app.groupRepository, app.sessionRepository) }
@@ -178,7 +216,7 @@ fun GastosNavHost(app: GastosApplication) {
         }
         composable<ExpenseRoute> { entry ->
             val (expenseId, scan) = entry.toRoute<ExpenseRoute>()
-            val viewModel = viewModel { ExpenseViewModel(expenseId, source, app.ledgerRepository, app.receipts) }
+            val viewModel = viewModel { ExpenseViewModel(expenseId, source, app.ledgerRepository, app.receipts, recurring = app.recurringRepository) }
             val state by viewModel.state.collectAsStateWithLifecycle()
             CloseWhen(state.done, nav)
             ExpenseScreen(
