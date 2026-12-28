@@ -2,7 +2,7 @@
 
 App Android gratuita y sin anuncios para llevar gastos compartidos en pareja o en familia: se apunta un gasto a mano o con la foto del ticket, se reparte y la app dice quién debe a quién. Las liquidaciones solo se registran (la app no mueve dinero) y las confirma la otra parte del pago.
 
-Estado: se pueden crear grupos, apuntar y editar gastos con cualquier reparto, ver quién debe a quién y registrar y confirmar pagos. Un grupo empieza solo en el móvil; al invitar a alguien pasa a ser **compartido**: cada persona entra con su cuenta, desde su móvil, y confirma sus propios pagos. Se puede escanear un ticket (el texto se lee en el móvil y la foto no sale de él), cada gasto guarda su historial de cambios y la lista se filtra por mes, categoría y persona. La especificación completa está en el documento de requisitos y arquitectura del proyecto.
+Estado: se pueden crear grupos, apuntar y editar gastos con cualquier reparto, ver quién debe a quién y registrar y confirmar pagos. Un grupo empieza solo en el móvil; al invitar a alguien pasa a ser **compartido**: cada persona entra con su cuenta, desde su móvil, y confirma sus propios pagos. Se puede escanear un ticket (el texto se lee en el móvil y la foto no sale de él), cada gasto guarda su historial de cambios y la lista se filtra por mes, categoría y persona y el resumen mensual muestra cuánto se ha gastado por categoría y por persona. La especificación completa está en el documento de requisitos y arquitectura del proyecto.
 
 ## Estructura
 
