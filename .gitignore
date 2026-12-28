@@ -11,3 +11,7 @@ local.properties
 *.keystore
 keystore.properties
 google-services.json
+
+# Pruebas de las reglas de Firebase
+node_modules/
+*-debug.log

@@ -22,6 +22,7 @@ import com.xantygc.gastos.ui.common.ErrorText
 import com.xantygc.gastos.ui.common.FormScaffold
 import com.xantygc.gastos.ui.common.MemberValueFields
 import com.xantygc.gastos.ui.common.SectionTitle
+import com.xantygc.gastos.ui.common.message
 
 @Composable
 fun GroupFormScreen(
@@ -55,6 +56,7 @@ fun GroupFormScreen(
         }
 
         form.error?.let { ErrorText(stringResource(it.message)) }
+        state.error?.let { ErrorText(stringResource(it.message)) }
     }
 }
 

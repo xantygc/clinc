@@ -1,0 +1,198 @@
+rules_version = '2';
+
+// Quién puede hacer qué con los grupos compartidos. No hay servidor propio, así que todo lo que un
+// miembro no debe poder hacer tiene que impedirse aquí. Se prueban con `npm test`.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function groupPath(gid) {
+      return /databases/$(database)/documents/groups/$(gid);
+    }
+
+    // Persona del grupo con la que está vinculada la cuenta; falla (y deniega) si no es miembro.
+    function me(group) {
+      return group.accounts[request.auth.uid];
+    }
+
+    function isMember(group) {
+      return signedIn() && request.auth.uid in group.accounts;
+    }
+
+    function isText(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    function isAmount(value) {
+      return value is int && value > 0 && value <= 1000000000;
+    }
+
+    match /groups/{gid} {
+      function validGroup(group) {
+        return group.keys().hasOnly(['name', 'maxMembers', 'members', 'accounts', 'accountIds', 'createdBy', 'joinedWith'])
+          && isText(group.name, 100) && group.name.size() > 0
+          && group.maxMembers is int && group.maxMembers >= 2
+          && group.members is map && group.members.size() <= 200
+          && group.accounts is map && group.accounts.size() <= group.maxMembers
+          && group.accountIds is list && group.accountIds.size() == group.accounts.size()
+          && group.accounts.keys().hasOnly(group.accountIds);
+      }
+
+      // Editar el grupo no puede dar acceso a nadie. Cada cual puede salir, y quien creó el grupo
+      // puede quitar a otros.
+      function editsGroup() {
+        let accounts = request.resource.data.accounts.diff(resource.data.accounts);
+        return isMember(resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.joinedWith == resource.data.joinedWith
+          && accounts.addedKeys().size() == 0
+          && accounts.changedKeys().size() == 0
+          && (accounts.removedKeys().hasOnly([request.auth.uid]) || resource.data.createdBy == request.auth.uid);
+      }
+
+      // Unirse con una invitación vigente: la cuenta queda vinculada a la persona invitada, que
+      // tiene que seguir en el grupo y no estar vinculada ya a otra cuenta.
+      function joinsWithInvite() {
+        let invite = get(/databases/$(database)/documents/invites/$(request.resource.data.joinedWith)).data;
+        let accounts = request.resource.data.accounts.diff(resource.data.accounts);
+        return signedIn()
+          && invite.groupId == gid
+          && request.time < invite.expiresAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['accounts', 'accountIds', 'joinedWith'])
+          && accounts.affectedKeys() == [request.auth.uid].toSet()
+          && accounts.addedKeys() == [request.auth.uid].toSet()
+          && request.resource.data.accounts[request.auth.uid] == invite.memberId
+          && !(invite.memberId in resource.data.accounts.values())
+          && resource.data.members[invite.memberId].active == true;
+      }
+
+      // Con accountIds, y no con accounts, para que Firestore admita la consulta «mis grupos».
+      allow read: if signedIn() && request.auth.uid in resource.data.accountIds;
+      allow create: if signedIn()
+        && validGroup(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.joinedWith == null
+        && request.resource.data.accountIds == [request.auth.uid]
+        && me(request.resource.data) in request.resource.data.members;
+      allow update: if validGroup(request.resource.data) && (editsGroup() || joinsWithInvite());
+      // Quien borra su cuenta siendo la única persona del grupo se lo lleva todo por delante.
+      allow delete: if isMember(resource.data) && resource.data.accounts.size() == 1;
+
+      function group() {
+        return get(groupPath(gid)).data;
+      }
+
+      // Al empezar a compartir se sube lo que ya había en el móvil, apuntado por quien fuera. Solo
+      // vale mientras nadie más se ha unido.
+      function onlyMe() {
+        return group().accounts.size() == 1;
+      }
+
+      match /expenses/{id} {
+        function validExpense(expense) {
+          return expense.keys().hasOnly(['description', 'note', 'category', 'date', 'money', 'createdBy', 'createdAt', 'deletedAt', 'updatedBy', 'updatedAt'])
+            && isText(expense.description, 500)
+            && isText(expense.note, 5000)
+            && isText(expense.category, 50)
+            && expense.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && isAmount(expense.money.totalCents)
+            && expense.money.paidBy is map
+            && expense.money.splitMode in ['EQUAL', 'PERCENT', 'EXACT']
+            && expense.money.splitInput is map
+            && expense.money.shares is map
+            && expense.createdAt is timestamp
+            && (expense.deletedAt == null || expense.deletedAt is timestamp)
+            && expense.updatedAt == request.time
+            && expense.updatedBy == me(group());
+        }
+
+        allow read: if isMember(group());
+        allow delete: if isMember(group()) && onlyMe();
+        allow create: if isMember(group())
+          && validExpense(request.resource.data)
+          && (request.resource.data.createdBy == me(group()) || onlyMe());
+        // Cualquier miembro puede corregir cualquier gasto. Borrar es marcar con deletedAt.
+        allow update: if isMember(group())
+          && validExpense(request.resource.data)
+          && request.resource.data.createdBy == resource.data.createdBy
+          && request.resource.data.createdAt == resource.data.createdAt;
+      }
+
+      match /settlements/{id} {
+        function validSettlement(settlement) {
+          return settlement.keys().hasOnly(['from', 'to', 'amountCents', 'date', 'registeredBy', 'status', 'resolvedBy', 'resolvedAt', 'rejectionReason', 'updatedAt'])
+            && settlement.from is string && settlement.to is string && settlement.from != settlement.to
+            && isAmount(settlement.amountCents)
+            && settlement.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+            && settlement.registeredBy in [settlement.from, settlement.to]
+            && settlement.updatedAt == request.time;
+        }
+
+        function isPending(settlement) {
+          return settlement.status == 'PENDING' && settlement.resolvedBy == null
+            && settlement.resolvedAt == null && settlement.rejectionReason == null;
+        }
+
+        function isResolvedByCounterparty(settlement) {
+          return settlement.status in ['CONFIRMED', 'REJECTED']
+            && settlement.resolvedBy in [settlement.from, settlement.to]
+            && settlement.resolvedBy != settlement.registeredBy
+            && settlement.resolvedAt is timestamp
+            && (settlement.rejectionReason == null
+              || (settlement.status == 'REJECTED' && isText(settlement.rejectionReason, 500)));
+        }
+
+        allow read: if isMember(group());
+        allow delete: if isMember(group()) && onlyMe();
+        allow create: if isMember(group())
+          && validSettlement(request.resource.data)
+          && ((isPending(request.resource.data) && request.resource.data.registeredBy == me(group()))
+            || (onlyMe() && (isPending(request.resource.data) || isResolvedByCounterparty(request.resource.data))));
+        // Solo la otra parte confirma o rechaza, una única vez y sin tocar nada más del pago.
+        allow update: if isMember(group())
+          && validSettlement(request.resource.data)
+          && resource.data.status == 'PENDING'
+          && isResolvedByCounterparty(request.resource.data)
+          && request.resource.data.resolvedBy == me(group())
+          && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'resolvedBy', 'resolvedAt', 'rejectionReason', 'updatedAt']);
+      }
+
+      // Historial de los gastos: solo se añade, y cada cual firma lo suyo.
+      match /changes/{id} {
+        allow read: if isMember(group());
+        allow delete: if isMember(group()) && onlyMe();
+        allow create: if isMember(group())
+          && request.resource.data.keys().hasOnly(['expenseId', 'by', 'at', 'action', 'fields', 'updatedAt'])
+          && isText(request.resource.data.expenseId, 100)
+          && (request.resource.data.by == me(group()) || onlyMe())
+          && request.resource.data.at is timestamp
+          && request.resource.data.action in ['CREATED', 'EDITED', 'DELETED']
+          && request.resource.data.fields is list && request.resource.data.fields.size() <= 10
+          && request.resource.data.updatedAt == request.time;
+      }
+    }
+
+    // El código es el identificador: solo se puede leer una invitación conociéndolo.
+    match /invites/{code} {
+      function group() {
+        return get(groupPath(request.resource.data.groupId)).data;
+      }
+
+      allow get: if signedIn();
+      allow create: if code.matches('^[A-Z2-9]{8}$')
+        && isMember(group())
+        && request.resource.data.keys().hasOnly(['groupId', 'groupName', 'memberId', 'memberName', 'inviterName', 'expiresAt'])
+        && request.resource.data.groupName == group().name
+        && group().members[request.resource.data.memberId].active == true
+        && request.resource.data.memberName == group().members[request.resource.data.memberId].name
+        && request.resource.data.inviterName == group().members[me(group())].name
+        && !(request.resource.data.memberId in group().accounts.values())
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd');
+      allow delete: if isMember(get(groupPath(resource.data.groupId)).data);
+    }
+  }
+}

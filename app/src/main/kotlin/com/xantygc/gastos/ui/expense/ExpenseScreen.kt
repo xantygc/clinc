@@ -1,5 +1,6 @@
 package com.xantygc.gastos.ui.expense
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -38,12 +39,16 @@ import com.xantygc.gastos.ui.common.SectionTitle
 import com.xantygc.gastos.ui.common.format
 import com.xantygc.gastos.ui.common.formatHundredths
 import com.xantygc.gastos.ui.common.label
+import com.xantygc.gastos.ui.history.ExpenseChangeItem
 
 @Composable
 fun ExpenseScreen(
     isNew: Boolean,
+    scanOnOpen: Boolean,
     state: ExpenseUiState,
     onEdit: (ExpenseForm.() -> ExpenseForm) -> Unit,
+    onPhoto: (Uri) -> Unit,
+    onRemovePhoto: () -> Unit,
     onSave: () -> Unit,
     onDelete: () -> Unit,
     onBack: () -> Unit,
@@ -53,11 +58,12 @@ fun ExpenseScreen(
 
     FormScaffold(
         title = stringResource(if (isNew) R.string.new_expense else R.string.edit_expense),
-        canSave = form?.money != null && !state.saving,
+        canSave = form?.money != null && !state.saving && !state.receipt.reading,
         onBack = onBack,
         onSave = onSave,
     ) {
         if (form == null) return@FormScaffold
+        ReceiptSection(state.receipt, scanOnOpen, onPhoto, onRemovePhoto)
         AmountField(form.amount, form.total != null, { onEdit { copy(amount = it) } })
         OutlinedTextField(
             value = form.description,
@@ -91,6 +97,10 @@ fun ExpenseScreen(
                 onClick = { confirmDelete = true },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) { Text(stringResource(R.string.delete_expense)) }
+        }
+        if (state.current != null && state.history.isNotEmpty()) {
+            SectionTitle(stringResource(R.string.history))
+            state.history.forEach { ExpenseChangeItem(state.current, it) }
         }
     }
 

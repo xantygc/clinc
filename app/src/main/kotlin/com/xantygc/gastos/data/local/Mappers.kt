@@ -3,19 +3,24 @@ package com.xantygc.gastos.data.local
 import com.xantygc.gastos.domain.Category
 import com.xantygc.gastos.domain.Cents
 import com.xantygc.gastos.domain.Expense
+import com.xantygc.gastos.domain.ExpenseChange
+import com.xantygc.gastos.domain.ExpenseField
 import com.xantygc.gastos.domain.ExpenseMoney
+import com.xantygc.gastos.domain.FieldChange
 import com.xantygc.gastos.domain.Group
 import com.xantygc.gastos.domain.Member
 import com.xantygc.gastos.domain.MemberId
 import com.xantygc.gastos.domain.Settlement
+import com.xantygc.gastos.domain.Sharing
 import com.xantygc.gastos.domain.SplitRule
 import java.time.Instant
 import java.time.LocalDate
+import org.json.JSONArray
 
 fun Group.toEntity() = GroupEntity(id, name, maxMembers)
 
 fun Group.memberEntities() = members.mapIndexed { index, member ->
-    MemberEntity(id, member.id.value, index, member.name, member.active, defaultPercent?.basisPoints?.get(member.id))
+    MemberEntity(id, member.id.value, index, member.name, member.active, member.hasAccount, defaultPercent?.basisPoints?.get(member.id))
 }
 
 fun GroupWithMembers.toDomain(): Group {
@@ -24,8 +29,9 @@ fun GroupWithMembers.toDomain(): Group {
         id = group.id,
         name = group.name,
         maxMembers = group.maxMembers,
-        members = members.sortedBy { it.position }.map { Member(MemberId(it.id), it.name, it.active) },
+        members = members.sortedBy { it.position }.map { Member(MemberId(it.id), it.name, it.active, it.hasAccount) },
         defaultPercent = percents.takeIf { it.isNotEmpty() }?.let(SplitRule::Percent),
+        sharing = shared?.let { Sharing(MemberId(it.memberId), it.canRemoveAccounts) },
     )
 }
 
@@ -132,3 +138,26 @@ fun SettlementEntity.toDomain(): Settlement {
         },
     )
 }
+
+fun ExpenseChange.toEntity(groupId: String) = ExpenseChangeEntity(
+    id = id,
+    groupId = groupId,
+    expenseId = expenseId,
+    memberId = by.value,
+    at = at.toEpochMilli(),
+    action = action.name,
+    fields = JSONArray(fields.map { JSONArray(listOf(it.field.name, it.before, it.after)) }).toString(),
+)
+
+fun ExpenseChangeEntity.toDomain() = ExpenseChange(
+    id = id,
+    expenseId = expenseId,
+    by = MemberId(memberId),
+    at = Instant.ofEpochMilli(at),
+    action = ExpenseChange.Action.valueOf(action),
+    fields = JSONArray(fields).let { list ->
+        (0 until list.length()).map(list::getJSONArray).map {
+            FieldChange(ExpenseField.valueOf(it.getString(0)), it.getString(1), it.getString(2))
+        }
+    },
+)

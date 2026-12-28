@@ -67,6 +67,7 @@ data class GroupForm(
             maxMembers = maxMembers,
             members = members.map { it.copy(name = it.name.trim()) } + former,
             defaultPercent = defaultPercent.takeIf { byPercent },
+            sharing = previous?.sharing,
         )
     }
 

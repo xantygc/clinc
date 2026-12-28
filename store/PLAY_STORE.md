@@ -42,5 +42,6 @@ Son **provisionales** (generados con `node store/make-assets.js` a partir de `ic
 - Prueba cerrada: 12 probadores durante 14 días seguidos antes de pedir producción (cuenta personal nueva).
 - Política de privacidad con enlace público y formulario de seguridad de los datos.
 - Declaración de funciones financieras, clasificación de contenido y público objetivo (14 años o más).
-- Página de borrado de cuenta accesible sin la app.
+- Borrado de la cuenta desde la app (sin hacer) y página de borrado accesible sin ella.
+- Huella SHA-1 de la clave de Play App Signing añadida en Firebase: sin ella, entrar con Google falla en la versión de la tienda.
 - El nombre «Clinc!» y el `applicationId` (`gradle.properties`) deben estar decididos antes de la primera subida: el `applicationId` no se puede cambiar después.

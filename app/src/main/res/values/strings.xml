@@ -21,7 +21,7 @@
     <string name="new_group">Nuevo grupo</string>
     <string name="edit_group">Editar grupo</string>
     <string name="acting_as">Usas la app como %1$s</string>
-    <string name="acting_as_help">Cada persona confirma sus pagos. Mientras no haya cuentas, elige aquí quién tiene el móvil.</string>
+    <string name="acting_as_help">Cada persona confirma sus pagos. Mientras el grupo solo esté en este móvil, elige aquí quién lo está usando.</string>
     <string name="new_expense">Nuevo gasto</string>
     <string name="no_expenses">Todavía no hay gastos. Apunta el primero con «Nuevo gasto».</string>
     <string name="view_balances">Ver saldos</string>
@@ -109,6 +109,134 @@
     <string name="error_member_name">Escribe el nombre de cada persona</string>
     <string name="error_duplicate_member">Hay dos personas con el mismo nombre</string>
     <string name="error_percent">Los porcentajes tienen que sumar 100 %%</string>
+
+    <!-- Fallos de conexión y de cuenta -->
+    <string name="cloud_offline">Hace falta conexión a internet. Compruébala y vuelve a intentarlo.</string>
+    <string name="cloud_wrong_credentials">El correo o la contraseña no son correctos</string>
+    <string name="cloud_invalid_email">Revisa el correo: no parece válido</string>
+    <string name="cloud_email_in_use">Ya hay una cuenta con ese correo. Prueba a iniciar sesión.</string>
+    <string name="cloud_weak_password">Elige una contraseña más larga, de 8 caracteres o más</string>
+    <string name="cloud_google_failed">No se ha podido entrar con Google. Prueba con tu correo.</string>
+    <string name="cloud_too_many_requests">Demasiados intentos. Espera un rato y vuelve a probar.</string>
+    <string name="cloud_invitation_not_found">No hay ninguna invitación con ese código. Revísalo o pide otro.</string>
+    <string name="cloud_invitation_expired">La invitación ha caducado o ya se ha usado. Pide otra.</string>
+    <string name="cloud_already_member">Ya estás en ese grupo</string>
+    <string name="cloud_not_allowed">No tienes permiso para hacer este cambio</string>
+    <string name="cloud_needs_recent_login">Por seguridad, vuelve a identificarte e inténtalo de nuevo.</string>
+    <string name="cloud_unknown">Algo ha fallado. Vuelve a intentarlo dentro de un rato.</string>
+
+    <!-- Cuenta -->
+    <string name="account">Cuenta</string>
+    <string name="sign_in">Iniciar sesión</string>
+    <string name="sign_up">Crear cuenta</string>
+    <string name="sign_in_action">Entrar</string>
+    <string name="sign_up_action">Crear mi cuenta</string>
+    <string name="sign_in_reason">Para compartir un grupo entre varios móviles, cada persona necesita su cuenta.</string>
+    <string name="sign_in_google">Continuar con Google</string>
+    <string name="email">Correo</string>
+    <string name="password">Contraseña</string>
+    <string name="new_password">Contraseña (8 caracteres o más)</string>
+    <string name="switch_to_sign_up">No tengo cuenta</string>
+    <string name="switch_to_sign_in">Ya tengo cuenta</string>
+    <string name="forgot_password">He olvidado la contraseña</string>
+    <string name="reset_sent">Si hay una cuenta con ese correo, te llegará un enlace para cambiar la contraseña.</string>
+    <string name="verify_title">Confirma tu correo</string>
+    <string name="verify_text">Te hemos enviado un enlace a %1$s. Ábrelo y vuelve aquí. Mira también en el correo no deseado.</string>
+    <string name="verify_done">Ya lo he confirmado</string>
+    <string name="verify_pending">Todavía no consta como confirmado</string>
+    <string name="verify_resend">Enviar otra vez</string>
+    <string name="verify_resent">Enlace enviado</string>
+    <string name="signed_in_as">Sesión iniciada como %1$s</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="sign_out_help">Los grupos compartidos se quitarán de este móvil. Al volver a entrar los tendrás de nuevo.</string>
+    <plurals name="sign_out_unsent">
+        <item quantity="one">Hay %1$d cambio que aún no se ha enviado y se perderá si cierras la sesión ahora.</item>
+        <item quantity="other">Hay %1$d cambios que aún no se han enviado y se perderán si cierras la sesión ahora.</item>
+    </plurals>
+
+    <!-- Tus datos -->
+    <string name="your_data">Tus datos</string>
+    <string name="your_data_help">Puedes llevarte una copia de tus gastos y pagos en un archivo CSV, o borrar tu cuenta cuando quieras.</string>
+    <string name="export_data">Exportar mis datos (CSV)</string>
+    <string name="export_file_name">clinc-datos-%1$tF.csv</string>
+    <string name="export_done">Datos exportados</string>
+    <string name="export_failed">No se ha podido guardar el archivo</string>
+    <string name="delete_account">Borrar mi cuenta</string>
+    <string name="delete_account_what">Qué pasa al borrarla</string>
+    <string name="delete_account_removed">Se borran tu cuenta y el acceso con tu correo, y sales de todos los grupos compartidos. Se quitan de este móvil esos grupos y las fotos de sus tickets.</string>
+    <string name="delete_account_stays">Tus gastos y pagos siguen en cada grupo a nombre de «Antiguo miembro», porque las cuentas de los demás dependen de ellos. Si eres la única persona de un grupo, se borra el grupo entero. Esto no se puede deshacer.</string>
+    <string name="delete_account_debts">Borrar la cuenta no depende de que estés en paz: si debes dinero, la deuda sigue contando en el grupo.</string>
+    <string name="delete_account_export_first">Los grupos que solo están en este móvil no se tocan. Exporta antes tus datos si quieres conservarlos.</string>
+    <string name="delete_account_confirm_title">Confirma que eres tú</string>
+    <string name="delete_account_google">Vas a volver a elegir la cuenta de Google %1$s.</string>
+    <string name="delete_account_action">Borrar mi cuenta definitivamente</string>
+    <string name="deleting_account">Borrando la cuenta…</string>
+    <string name="former_member_name">Antiguo miembro</string>
+
+    <!-- Compartir el grupo -->
+    <string name="share_group">Compartir grupo</string>
+    <string name="share_card">Invita a los demás para que apunten gastos desde su móvil</string>
+    <string name="share_help">Cada persona entra con su cuenta, ve los mismos gastos y confirma sus propios pagos.</string>
+    <string name="share_first_time">Al invitar, el grupo y todos sus movimientos se guardarán en la nube y solo los verán sus miembros. Compartirás el grupo como %1$s: si no eres tú, cámbialo antes en el inicio.</string>
+    <string name="member_connected">Ya está en el grupo</string>
+    <string name="member_not_connected">Aún no ha entrado</string>
+    <string name="invite">Invitar</string>
+    <string name="invite_member">Invitar a %1$s</string>
+    <string name="invitation_for">Código para %1$s</string>
+    <string name="invitation_expires">Sirve una vez y caduca el %1$s.</string>
+    <string name="invitation_send">Enviar invitación</string>
+    <string name="invitation_message">Te invito al grupo «%1$s» en %2$s. Abre la app, pulsa «Tengo una invitación» y escribe este código: %3$s</string>
+    <string name="leave_group">Salir del grupo</string>
+    <string name="leave_group_question">¿Salir de este grupo?</string>
+    <string name="leave_group_text">Se quitará de este móvil. Tus gastos seguirán en el grupo, porque las cuentas de los demás dependen de ellos.</string>
+    <string name="leave_group_locked">Para salir tienes que estar en paz y sin pagos pendientes de confirmar.</string>
+    <string name="leave">Salir</string>
+    <string name="have_invitation">Tengo una invitación</string>
+    <string name="join_title">Unirse a un grupo</string>
+    <string name="join_code">Código de invitación</string>
+    <string name="join_search">Buscar invitación</string>
+    <string name="join_invitation">%1$s te invita a «%2$s»</string>
+    <string name="join_as">Entrarás como %1$s y verás todos los gastos del grupo.</string>
+    <string name="join">Unirme</string>
+    <plurals name="unsent">
+        <item quantity="one">%1$d cambio sin enviar</item>
+        <item quantity="other">%1$d cambios sin enviar</item>
+    </plurals>
+    <string name="unsent_detail">%1$s · Sin enviar</string>
+
+    <!-- Escaneo de tickets -->
+    <string name="scan_ticket">Escanear ticket</string>
+    <string name="scan_again">Escanear otra vez</string>
+    <string name="remove_photo">Quitar la foto</string>
+    <string name="ticket_photo">Foto del ticket</string>
+    <string name="reading_ticket">Leyendo el ticket…</string>
+    <string name="photo_failed">No se ha podido abrir la foto. Prueba con otra o escribe los datos a mano.</string>
+    <string name="ticket_read">Datos leídos del ticket. Compruébalos antes de guardar. La foto se queda solo en este móvil.</string>
+    <string name="ticket_check">Revisa lo que no se ha leído bien: %1$s. La foto se queda solo en este móvil.</string>
+    <string name="ticket_unreadable">No se ha podido leer el ticket. Escribe los datos a mano; la foto se guardará con el gasto, solo en este móvil.</string>
+    <string name="ticket_amount">importe</string>
+    <string name="ticket_date">fecha</string>
+    <string name="ticket_merchant">comercio</string>
+
+    <!-- Historial de cambios -->
+    <string name="history">Historial de cambios</string>
+    <string name="no_history">Todavía no hay cambios anotados.</string>
+    <string name="change_created">%1$s lo apuntó · %2$s</string>
+    <string name="change_edited">%1$s lo cambió · %2$s</string>
+    <string name="change_deleted">%1$s lo borró · %2$s</string>
+    <string name="change_detail">%1$s: %2$s → %3$s</string>
+    <string name="change_paid_by">Pagó</string>
+    <string name="change_date">Fecha</string>
+    <string name="change_description">Concepto</string>
+    <string name="change_note">Nota</string>
+    <string name="change_empty">vacío</string>
+
+    <!-- Filtros -->
+    <string name="filter_month">Mes</string>
+    <string name="filter_person">Persona</string>
+    <string name="filter_all">Todos</string>
+    <string name="clear_filters">Quitar filtros</string>
+    <string name="no_matches">Ningún gasto cumple los filtros.</string>
 
     <!-- Categorías -->
     <string name="category_groceries">Supermercado</string>

@@ -2,11 +2,15 @@ package com.xantygc.gastos.domain
 
 import kotlinx.coroutines.flow.Flow
 
-/** Todo lo necesario para calcular el saldo de un grupo. */
+/**
+ * Todo lo necesario para calcular el saldo de un grupo. [unsent] son los identificadores de los
+ * movimientos que ya están en este móvil pero todavía no han llegado a los demás.
+ */
 data class Ledger(
     val members: Set<MemberId> = emptySet(),
     val expenses: List<Expense> = emptyList(),
     val settlements: List<Settlement> = emptyList(),
+    val unsent: Set<String> = emptySet(),
 ) {
     val balances: Map<MemberId, Cents> get() = calculateBalances(members, expenses, settlements)
 
@@ -20,8 +24,11 @@ data class Ledger(
 interface LedgerRepository {
     fun ledger(groupId: String): Flow<Ledger>
 
-    /** Crea el gasto o sustituye al que tenga el mismo identificador. */
-    suspend fun save(groupId: String, expense: Expense)
+    /** Historial de los gastos del grupo, de lo más reciente a lo más antiguo. */
+    fun history(groupId: String): Flow<List<ExpenseChange>>
+
+    /** Crea el gasto o sustituye al que tenga el mismo identificador, y anota el [change] a la vez. */
+    suspend fun save(groupId: String, expense: Expense, change: ExpenseChange? = null)
 
     /** Crea la liquidación o sustituye a la que tenga el mismo identificador. */
     suspend fun save(groupId: String, settlement: Settlement)

@@ -2,6 +2,8 @@ package com.xantygc.gastos.ui.group
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.xantygc.gastos.domain.CloudError
+import com.xantygc.gastos.domain.CloudException
 import com.xantygc.gastos.domain.Group
 import com.xantygc.gastos.domain.GroupRepository
 import com.xantygc.gastos.domain.MemberId
@@ -19,12 +21,13 @@ import kotlinx.coroutines.launch
 
 /**
  * [form] es `null` mientras se carga. [locked] son los miembros que no se pueden quitar: quien usa
- * la app y quien tiene saldo o pagos pendientes.
+ * la app, quien tiene saldo o pagos pendientes y, salvo para quien creó el grupo, quien ya entra con su cuenta.
  */
 data class GroupFormUiState(
     val form: GroupForm? = null,
     val locked: Set<MemberId> = emptySet(),
     val saving: Boolean = false,
+    val error: CloudError? = null,
     val done: Boolean = false,
 )
 
@@ -59,10 +62,15 @@ class GroupFormViewModel(
         val current = state.value
         val form = current.form?.takeIf { it.error == null } ?: return
         if (current.saving) return
-        mutableState.update { it.copy(saving = true) }
+        mutableState.update { it.copy(saving = true, error = null) }
         viewModelScope.launch {
             val group = form.toGroup(id = original?.id ?: newId, previous = original)
-            groups.save(group)
+            try {
+                groups.save(group, original)
+            } catch (e: CloudException) {
+                mutableState.update { it.copy(saving = false, error = e.error) }
+                return@launch
+            }
             if (original == null) {
                 // En un grupo nuevo, la primera persona es quien lo crea.
                 sessions.actAs(group.id, group.members.first().id)
@@ -73,5 +81,8 @@ class GroupFormViewModel(
     }
 
     private fun CurrentGroup.lockedMembers(): Set<MemberId> =
-        group.activeMembers.map { it.id }.filterTo(mutableSetOf()) { it == me || !ledger.canLeave(it) }
+        group.activeMembers.filter { member ->
+            val isTheirAccount = member.hasAccount && group.sharing?.canRemoveAccounts == false
+            member.id == me || isTheirAccount || !ledger.canLeave(member.id)
+        }.mapTo(mutableSetOf()) { it.id }
 }
