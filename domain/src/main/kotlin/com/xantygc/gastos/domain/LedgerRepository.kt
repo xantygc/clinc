@@ -9,15 +9,20 @@ data class Ledger(
     val settlements: List<Settlement> = emptyList(),
 ) {
     val balances: Map<MemberId, Cents> get() = calculateBalances(members, expenses, settlements)
+
+    /** Se puede salir de un grupo con saldo cero y sin pagos pendientes de confirmar. */
+    fun canLeave(member: MemberId): Boolean =
+        (balances[member] ?: Cents.ZERO) == Cents.ZERO &&
+            settlements.none { it.status == Settlement.Status.Pending && member in setOf(it.from, it.to) }
 }
 
-/** Acceso a los movimientos del grupo. El dominio no sabe si detrás hay Firestore o memoria. */
+/** Acceso a los movimientos de cada grupo. El dominio no sabe si detrás hay Room, Firestore o memoria. */
 interface LedgerRepository {
-    val ledger: Flow<Ledger>
+    fun ledger(groupId: String): Flow<Ledger>
 
     /** Crea el gasto o sustituye al que tenga el mismo identificador. */
-    suspend fun save(expense: Expense)
+    suspend fun save(groupId: String, expense: Expense)
 
     /** Crea la liquidación o sustituye a la que tenga el mismo identificador. */
-    suspend fun save(settlement: Settlement)
+    suspend fun save(groupId: String, settlement: Settlement)
 }
