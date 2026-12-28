@@ -24,7 +24,6 @@ import java.time.Clock
 import java.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 
 /**
@@ -40,7 +39,7 @@ class CloudGroups(
 ) : GroupRepository, SharingRepository {
     override val groups: Flow<List<Group>> = local.groups
 
-    override val unsentCount: Flow<Int> = dao.outbox().map { it.size }
+    override val unsentCount: Flow<Int> = dao.unsentCount()
 
     override suspend fun save(group: Group, original: Group?) {
         if (group.sharing == null) return local.save(group)
@@ -55,7 +54,7 @@ class CloudGroups(
         if (group.sharing == null) share(group, me)
         // Quien entra tiene que encontrar ya todos los movimientos, y las reglas no dejan subir los
         // que apuntaron otros cuando hay más de una cuenta.
-        cloudCall { dao.unsent(group.id).first { it.isEmpty() } }
+        cloudCall { dao.outboxSize(group.id).first { it == 0 } }
         // Mientras tanto el grupo ha podido cambiar en otro móvil.
         val current = groups.first().first { it.id == group.id }
         val invitation = Invitation(

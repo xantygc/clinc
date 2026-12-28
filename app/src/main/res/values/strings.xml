@@ -184,6 +184,40 @@
     </plurals>
     <string name="unsent_detail">%1$s · Sin enviar</string>
 
+    <!-- Escaneo de tickets -->
+    <string name="scan_ticket">Escanear ticket</string>
+    <string name="scan_again">Escanear otra vez</string>
+    <string name="remove_photo">Quitar la foto</string>
+    <string name="ticket_photo">Foto del ticket</string>
+    <string name="reading_ticket">Leyendo el ticket…</string>
+    <string name="photo_failed">No se ha podido abrir la foto. Prueba con otra o escribe los datos a mano.</string>
+    <string name="ticket_read">Datos leídos del ticket. Compruébalos antes de guardar. La foto se queda solo en este móvil.</string>
+    <string name="ticket_check">Revisa lo que no se ha leído bien: %1$s. La foto se queda solo en este móvil.</string>
+    <string name="ticket_unreadable">No se ha podido leer el ticket. Escribe los datos a mano; la foto se guardará con el gasto, solo en este móvil.</string>
+    <string name="ticket_amount">importe</string>
+    <string name="ticket_date">fecha</string>
+    <string name="ticket_merchant">comercio</string>
+
+    <!-- Historial de cambios -->
+    <string name="history">Historial de cambios</string>
+    <string name="no_history">Todavía no hay cambios anotados.</string>
+    <string name="change_created">%1$s lo apuntó · %2$s</string>
+    <string name="change_edited">%1$s lo cambió · %2$s</string>
+    <string name="change_deleted">%1$s lo borró · %2$s</string>
+    <string name="change_detail">%1$s: %2$s → %3$s</string>
+    <string name="change_paid_by">Pagó</string>
+    <string name="change_date">Fecha</string>
+    <string name="change_description">Concepto</string>
+    <string name="change_note">Nota</string>
+    <string name="change_empty">vacío</string>
+
+    <!-- Filtros -->
+    <string name="filter_month">Mes</string>
+    <string name="filter_person">Persona</string>
+    <string name="filter_all">Todos</string>
+    <string name="clear_filters">Quitar filtros</string>
+    <string name="no_matches">Ningún gasto cumple los filtros.</string>
+
     <!-- Categorías -->
     <string name="category_groceries">Supermercado</string>
     <string name="category_restaurants">Restaurantes</string>

@@ -27,8 +27,8 @@ android {
         applicationId = providers.gradleProperty("gastos.applicationId").get()
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         resValue("string", "app_name", providers.gradleProperty("gastos.appName").get())
     }
 
@@ -102,6 +102,9 @@ dependencies {
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services)
     implementation(libs.googleid)
+
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.mlkit.document.scanner)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)

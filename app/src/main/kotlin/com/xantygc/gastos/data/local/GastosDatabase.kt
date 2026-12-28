@@ -21,9 +21,10 @@ import kotlinx.coroutines.flow.Flow
         IdentityEntity::class,
         SharedGroupEntity::class,
         OutboxEntity::class,
+        ExpenseChangeEntity::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class GastosDatabase : RoomDatabase() {
     abstract fun groupDao(): GroupDao
@@ -84,7 +85,14 @@ interface LedgerDao {
     @Upsert
     suspend fun upsert(settlement: SettlementEntity)
 
-    @Query("SELECT movementId FROM outbox WHERE groupId = :groupId")
+    @Query("SELECT * FROM expense_changes WHERE groupId = :groupId ORDER BY at DESC, id")
+    fun changes(groupId: String): Flow<List<ExpenseChangeEntity>>
+
+    @Upsert
+    suspend fun upsert(change: ExpenseChangeEntity)
+
+    /** Gastos y pagos sin enviar. Las anotaciones del historial no se cuentan: van con su gasto. */
+    @Query("SELECT movementId FROM outbox WHERE groupId = :groupId AND kind != 'CHANGE'")
     fun unsent(groupId: String): Flow<List<String>>
 
     /** Apunta el movimiento como pendiente de enviar, solo si el grupo es compartido. */
@@ -95,9 +103,13 @@ interface LedgerDao {
     suspend fun enqueue(kind: MovementKind, movementId: String, groupId: String, token: String)
 
     @Transaction
-    suspend fun saveAndEnqueue(expense: ExpenseEntity, parts: List<ExpensePartEntity>) {
+    suspend fun saveAndEnqueue(expense: ExpenseEntity, parts: List<ExpensePartEntity>, change: ExpenseChangeEntity?) {
         save(expense, parts)
         enqueue(MovementKind.EXPENSE, expense.id, expense.groupId, newToken())
+        if (change != null) {
+            upsert(change)
+            enqueue(MovementKind.CHANGE, change.id, expense.groupId, newToken())
+        }
     }
 
     @Transaction

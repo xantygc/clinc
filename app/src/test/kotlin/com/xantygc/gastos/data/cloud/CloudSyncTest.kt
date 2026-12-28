@@ -5,6 +5,7 @@ import com.xantygc.gastos.ana
 import com.xantygc.gastos.domain.Cents
 import com.xantygc.gastos.domain.CloudError
 import com.xantygc.gastos.domain.CloudException
+import com.xantygc.gastos.domain.ExpenseChange
 import com.xantygc.gastos.domain.Settlement
 import com.xantygc.gastos.domain.SplitRule
 import com.xantygc.gastos.expense
@@ -66,8 +67,11 @@ class CloudSyncTest {
         assertEquals(ledger.balances, luisPhone.awaitLedger { it.unsent.isEmpty() }.balances)
 
         val corrected = fromLuis.copy(description = "Cena", deletedAt = now)
-        anaPhone.ledgers.save(group.id, corrected)
+        val change = ExpenseChange.between(fromLuis, corrected, id(), ana, now)
+        anaPhone.ledgers.save(group.id, corrected, change)
         luisPhone.awaitLedger { corrected in it.expenses }
+        // El historial llega igual que el gasto, y no cuenta como «sin enviar».
+        assertEquals(listOf(change), luisPhone.awaitHistory { it.isNotEmpty() })
     }
 
     @Test

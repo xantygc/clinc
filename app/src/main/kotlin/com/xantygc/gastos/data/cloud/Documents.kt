@@ -6,7 +6,10 @@ import com.google.firebase.firestore.FieldValue
 import com.xantygc.gastos.domain.Category
 import com.xantygc.gastos.domain.Cents
 import com.xantygc.gastos.domain.Expense
+import com.xantygc.gastos.domain.ExpenseChange
+import com.xantygc.gastos.domain.ExpenseField
 import com.xantygc.gastos.domain.ExpenseMoney
+import com.xantygc.gastos.domain.FieldChange
 import com.xantygc.gastos.domain.Group
 import com.xantygc.gastos.domain.Invitation
 import com.xantygc.gastos.domain.Member
@@ -24,6 +27,7 @@ import java.time.LocalDate
 internal const val GROUPS = "groups"
 internal const val EXPENSES = "expenses"
 internal const val SETTLEMENTS = "settlements"
+internal const val CHANGES = "changes"
 internal const val INVITES = "invites"
 internal const val UPDATED_AT = "updatedAt"
 
@@ -176,6 +180,26 @@ internal fun DocumentSnapshot.toSettlement(): Settlement {
         },
     )
 }
+
+internal fun ExpenseChange.toDocument(): Map<String, Any?> = mapOf(
+    "expenseId" to expenseId,
+    "by" to by.value,
+    "at" to at.toTimestamp(),
+    "action" to action.name,
+    "fields" to fields.map { mapOf("field" to it.field.name, "before" to it.before, "after" to it.after) },
+    UPDATED_AT to FieldValue.serverTimestamp(),
+)
+
+internal fun DocumentSnapshot.toExpenseChange() = ExpenseChange(
+    id = id,
+    expenseId = checkNotNull(getString("expenseId")),
+    by = MemberId(checkNotNull(getString("by"))),
+    at = checkNotNull(getTimestamp("at")).toInstant(),
+    action = ExpenseChange.Action.valueOf(checkNotNull(getString("action"))),
+    fields = (get("fields") as List<*>).map { it as Map<*, *> }.map {
+        FieldChange(ExpenseField.valueOf(it["field"] as String), it["before"] as String, it["after"] as String)
+    },
+)
 
 internal fun Invitation.toDocument(): Map<String, Any?> = mapOf(
     "groupId" to groupId,

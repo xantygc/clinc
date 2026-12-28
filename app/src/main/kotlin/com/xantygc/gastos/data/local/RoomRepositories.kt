@@ -1,6 +1,7 @@
 package com.xantygc.gastos.data.local
 
 import com.xantygc.gastos.domain.Expense
+import com.xantygc.gastos.domain.ExpenseChange
 import com.xantygc.gastos.domain.Group
 import com.xantygc.gastos.domain.GroupRepository
 import com.xantygc.gastos.domain.Ledger
@@ -34,8 +35,11 @@ class RoomLedgerRepository(private val groups: GroupRepository, private val dao:
         )
     }
 
-    override suspend fun save(groupId: String, expense: Expense) =
-        dao.saveAndEnqueue(expense.toEntity(groupId), expense.partEntities())
+    override fun history(groupId: String): Flow<List<ExpenseChange>> =
+        dao.changes(groupId).map { changes -> changes.map { it.toDomain() } }
+
+    override suspend fun save(groupId: String, expense: Expense, change: ExpenseChange?) =
+        dao.saveAndEnqueue(expense.toEntity(groupId), expense.partEntities(), change?.toEntity(groupId))
 
     override suspend fun save(groupId: String, settlement: Settlement) = 
         dao.saveAndEnqueue(settlement.toEntity(groupId))

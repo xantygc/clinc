@@ -24,6 +24,12 @@ interface SyncDao : GroupDao, LedgerDao {
     @Query("SELECT * FROM outbox")
     fun outbox(): Flow<List<OutboxEntity>>
 
+    @Query("SELECT COUNT(*) FROM outbox WHERE groupId = :groupId")
+    fun outboxSize(groupId: String): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM outbox WHERE kind != 'CHANGE'")
+    fun unsentCount(): Flow<Int>
+
     @Query("SELECT COUNT(*) FROM outbox WHERE kind = :kind AND movementId = :movementId")
     suspend fun countUnsent(kind: MovementKind, movementId: String): Int
 
@@ -37,6 +43,9 @@ interface SyncDao : GroupDao, LedgerDao {
     @Query("SELECT * FROM settlements WHERE id = :id")
     suspend fun settlement(id: String): SettlementEntity?
 
+    @Query("SELECT * FROM expense_changes WHERE id = :id")
+    suspend fun change(id: String): ExpenseChangeEntity?
+
     @Query(
         "INSERT OR REPLACE INTO outbox (kind, movementId, groupId, token) " +
             "SELECT 'EXPENSE', id, groupId, lower(hex(randomblob(16))) FROM expenses WHERE groupId = :groupId",
@@ -49,11 +58,20 @@ interface SyncDao : GroupDao, LedgerDao {
     )
     suspend fun enqueueSettlements(groupId: String)
 
+    @Query(
+        "INSERT OR REPLACE INTO outbox (kind, movementId, groupId, token) " +
+            "SELECT 'CHANGE', id, groupId, lower(hex(randomblob(16))) FROM expense_changes WHERE groupId = :groupId",
+    )
+    suspend fun enqueueChanges(groupId: String)
+
     @Query("UPDATE shared_groups SET expensesCursor = MAX(expensesCursor, :cursor) WHERE groupId = :groupId")
     suspend fun advanceExpenses(groupId: String, cursor: Long)
 
     @Query("UPDATE shared_groups SET settlementsCursor = MAX(settlementsCursor, :cursor) WHERE groupId = :groupId")
     suspend fun advanceSettlements(groupId: String, cursor: Long)
+
+    @Query("UPDATE shared_groups SET changesCursor = MAX(changesCursor, :cursor) WHERE groupId = :groupId")
+    suspend fun advanceChanges(groupId: String, cursor: Long)
 
     @Query("DELETE FROM groups WHERE id = :groupId")
     suspend fun deleteGroup(groupId: String)
@@ -74,11 +92,13 @@ interface SyncDao : GroupDao, LedgerDao {
             upsert(shared)
             enqueueExpenses(group.id)
             enqueueSettlements(group.id)
+            enqueueChanges(group.id)
         } else {
             upsert(
                 shared.copy(
                     expensesCursor = previous.expensesCursor,
                     settlementsCursor = previous.settlementsCursor,
+                    changesCursor = previous.changesCursor,
                 ),
             )
         }
@@ -97,5 +117,12 @@ interface SyncDao : GroupDao, LedgerDao {
         if (sharedGroup(settlement.groupId) == null) return
         if (countUnsent(MovementKind.SETTLEMENT, settlement.id) == 0) upsert(settlement)
         advanceSettlements(settlement.groupId, cursor)
+    }
+
+    @Transaction
+    suspend fun applyChange(change: ExpenseChangeEntity, cursor: Long) {
+        if (sharedGroup(change.groupId) == null) return
+        upsert(change)
+        advanceChanges(change.groupId, cursor)
     }
 }

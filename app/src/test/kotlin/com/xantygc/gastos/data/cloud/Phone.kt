@@ -7,6 +7,7 @@ import com.xantygc.gastos.ana
 import com.xantygc.gastos.data.local.GastosDatabase
 import com.xantygc.gastos.data.local.RoomGroupRepository
 import com.xantygc.gastos.data.local.RoomLedgerRepository
+import com.xantygc.gastos.domain.ExpenseChange
 import com.xantygc.gastos.domain.Group
 import com.xantygc.gastos.domain.Invitation
 import com.xantygc.gastos.domain.Ledger
@@ -65,6 +66,9 @@ class Phone(private val groupId: String) {
         groups.groups.await("grupo", { list -> list.find { it.id == groupId } }, condition)
 
     suspend fun ledger(): Ledger = ledgers.ledger(groupId).first()
+
+    suspend fun awaitHistory(condition: (List<ExpenseChange>) -> Boolean): List<ExpenseChange> =
+        ledgers.history(groupId).await("historial", { it }, condition)
 
     suspend fun awaitLedger(condition: (Ledger) -> Boolean): Ledger =
         ledgers.ledger(groupId).await("movimientos", { it }, condition)

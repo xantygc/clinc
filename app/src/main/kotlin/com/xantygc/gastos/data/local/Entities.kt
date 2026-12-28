@@ -132,11 +132,12 @@ data class SharedGroupEntity(
     val canRemoveAccounts: Boolean,
     val expensesCursor: Long = 0,
     val settlementsCursor: Long = 0,
+    @ColumnInfo(defaultValue = "0") val changesCursor: Long = 0,
 )
 
-enum class MovementKind { EXPENSE, SETTLEMENT }
+enum class MovementKind { EXPENSE, SETTLEMENT, CHANGE }
 
-/** Movimiento pendiente de enviar. [token] cambia en cada edición, para no dar por enviada una posterior. */
+/** Movimiento o anotación del historial pendiente de enviar. [token] cambia en cada edición, para no dar por enviada una posterior. */
 @Entity(
     tableName = "outbox",
     primaryKeys = ["kind", "movementId"],
@@ -146,3 +147,21 @@ enum class MovementKind { EXPENSE, SETTLEMENT }
     indices = [Index("groupId")],
 )
 data class OutboxEntity(val kind: MovementKind, val movementId: String, val groupId: String, val token: String)
+
+/** Anotación del historial. [fields] es una lista JSON, porque solo se lee entera. */
+@Entity(
+    tableName = "expense_changes",
+    foreignKeys = [
+        ForeignKey(GroupEntity::class, parentColumns = ["id"], childColumns = ["groupId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("groupId")],
+)
+data class ExpenseChangeEntity(
+    @PrimaryKey val id: String,
+    val groupId: String,
+    val expenseId: String,
+    val memberId: String,
+    val at: Long,
+    val action: String,
+    val fields: String,
+)

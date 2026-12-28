@@ -3,6 +3,7 @@ package com.xantygc.gastos.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -28,6 +29,7 @@ import com.xantygc.gastos.ui.expense.ExpenseScreen
 import com.xantygc.gastos.ui.expense.ExpenseViewModel
 import com.xantygc.gastos.ui.group.GroupFormScreen
 import com.xantygc.gastos.ui.group.GroupFormViewModel
+import com.xantygc.gastos.ui.history.HistoryScreen
 import com.xantygc.gastos.ui.home.HomeActions
 import com.xantygc.gastos.ui.home.HomeScreen
 import com.xantygc.gastos.ui.home.SharingActions
@@ -50,9 +52,12 @@ internal data object BalancesRoute
 @Serializable
 internal data class GroupFormRoute(val editCurrent: Boolean)
 
-/** Sin [expenseId] es un gasto nuevo. */
+/** Sin [expenseId] es un gasto nuevo. Con [scan] se abre directamente el escáner de tickets. */
 @Serializable
-internal data class ExpenseRoute(val expenseId: String? = null)
+internal data class ExpenseRoute(val expenseId: String? = null, val scan: Boolean = false)
+
+@Serializable
+internal data object HistoryRoute
 
 /** [withMember] es la persona con la que se liquida, si se sabe. */
 @Serializable
@@ -86,6 +91,8 @@ fun GastosNavHost(app: GastosApplication) {
                     onSelectGroup = groupViewModel::selectGroup,
                     onActAs = groupViewModel::actAs,
                     onNewExpense = { nav.open(ExpenseRoute()) },
+                    onScan = { nav.open(ExpenseRoute(scan = true)) },
+                    onOpenHistory = { nav.open(HistoryRoute) },
                     onOpenExpense = { nav.open(ExpenseRoute(it)) },
                     onOpenBalances = { nav.open(BalancesRoute) },
                     onConfirm = groupViewModel::confirm,
@@ -112,6 +119,14 @@ fun GastosNavHost(app: GastosApplication) {
                 )
             }
         }
+        composable<HistoryRoute> {
+            val state by groupViewModel.state.collectAsStateWithLifecycle()
+            (state as? GroupUiState.Ready)?.let { ready ->
+                val history = remember(ready.current.group.id) { app.ledgerRepository.history(ready.current.group.id) }
+                val changes by history.collectAsStateWithLifecycle(emptyList())
+                HistoryScreen(ready.current, changes, nav.goBack())
+            }
+        }
         composable<GroupFormRoute> { entry ->
             val editCurrent = entry.toRoute<GroupFormRoute>().editCurrent
             val viewModel = viewModel { GroupFormViewModel(editCurrent, source, app.groupRepository, app.sessionRepository) }
@@ -120,11 +135,21 @@ fun GastosNavHost(app: GastosApplication) {
             GroupFormScreen(!editCurrent, state, viewModel::edit, viewModel::save, nav.goBack())
         }
         composable<ExpenseRoute> { entry ->
-            val expenseId = entry.toRoute<ExpenseRoute>().expenseId
-            val viewModel = viewModel { ExpenseViewModel(expenseId, source, app.ledgerRepository) }
+            val (expenseId, scan) = entry.toRoute<ExpenseRoute>()
+            val viewModel = viewModel { ExpenseViewModel(expenseId, source, app.ledgerRepository, app.receipts) }
             val state by viewModel.state.collectAsStateWithLifecycle()
             CloseWhen(state.done, nav)
-            ExpenseScreen(expenseId == null, state, viewModel::edit, viewModel::save, viewModel::delete, nav.goBack())
+            ExpenseScreen(
+                isNew = expenseId == null,
+                scanOnOpen = scan,
+                state = state,
+                onEdit = viewModel::edit,
+                onPhoto = viewModel::scan,
+                onRemovePhoto = viewModel::removeReceipt,
+                onSave = viewModel::save,
+                onDelete = viewModel::delete,
+                onBack = nav.goBack(),
+            )
         }
         composable<PaymentRoute> { entry ->
             val with = entry.toRoute<PaymentRoute>().withMember?.let(::MemberId)

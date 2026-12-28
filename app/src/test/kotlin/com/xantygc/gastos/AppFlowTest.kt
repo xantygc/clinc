@@ -1,11 +1,16 @@
 package com.xantygc.gastos
 
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -21,7 +26,7 @@ import org.robolectric.annotation.GraphicsMode
 /** Recorre la app de verdad, con su base de datos, como lo harían dos personas con el mismo móvil. */
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w400dp-h900dp")
+@Config(qualifiers = "w400dp-h900dp-xhdpi")
 class AppFlowTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
@@ -93,6 +98,49 @@ class AppFlowTest {
         waitFor("Rechazado por Luis: Aún no")
     }
 
+    @Test
+    fun `el historial anota quien cambia cada gasto y los filtros recortan la lista`() {
+        createGroup()
+        addExpense("10", "Pan")
+        addExpense("20", "Cine")
+        compose.onNodeWithText("Cine").performClick()
+        waitFor("Importe").performTextReplacement("25")
+        compose.onNodeWithText("Ocio").performScrollTo().performClick()
+        compose.onNodeWithText("Guardar").performClick()
+        waitFor("Luis te debe 17,50 €")
+
+        // En la ficha del gasto aparece su historial, con el valor anterior.
+        compose.onNodeWithText("Cine").performClick()
+        waitFor("Ana lo cambió", substring = true)
+        waitFor("Importe: 20,00 € → 25,00 €")
+        waitFor("Categoría: Otros → Ocio")
+        waitFor("Ana lo apuntó", substring = true)
+        screenshot("8-gasto-con-historial")
+        back()
+
+        // Filtro por categoría.
+        waitFor("Categoría").performClick()
+        // El menú es una ventana aparte: sus opciones son lo último del árbol.
+        compose.onAllNodesWithText("Ocio").onLast().performClick()
+        waitFor("Cine")
+        compose.onNodeWithText("Pan").assertDoesNotExist()
+        screenshot("9-filtro-categoria")
+        waitFor("Quitar filtros").performClick()
+        waitFor("Pan")
+
+        // Un filtro sin resultados lo dice, y el historial general lista los cambios de todos los gastos.
+        waitFor("Persona").performClick()
+        compose.onAllNodesWithText("Luis").onLast().performClick()
+        waitFor("Cine")
+        compose.onAllNodesWithText("Quitar filtros").onFirst().performClick()
+
+        compose.onNodeWithText("Casa").performClick()
+        waitFor("Historial de cambios").performClick()
+        waitFor("Cine · 25,00 €")
+        waitFor("Pan · 10,00 €")
+        screenshot("10-historial-del-grupo")
+    }
+
     private fun createGroup() {
         waitFor("Crear grupo").performClick()
         waitFor("Guardar").assertIsNotEnabled()
@@ -123,10 +171,19 @@ class AppFlowTest {
     private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
     /** Los importes llevan un espacio que no se parte; aquí se escriben con uno normal. */
-    private fun waitFor(text: String) = text.replace(" €", "\u00a0€").let { exact ->
+    private fun waitFor(text: String, substring: Boolean = false) = text.replace(" €", "\u00a0€").let { exact ->
         compose.waitUntil(timeoutMillis = 10_000) {
-            compose.onAllNodes(hasText(exact)).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodes(hasText(exact, substring)).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText(exact)
+        compose.onAllNodes(hasText(exact, substring)).onFirst()
+    }
+
+    /** Guarda la pantalla en build/screenshots, para poder revisarla a ojo. */
+    private fun screenshot(name: String) {
+        val file = java.io.File("build/screenshots/$name.png").apply { parentFile!!.mkdirs() }
+        compose.waitForIdle()
+        file.outputStream().use {
+            compose.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+        }
     }
 }

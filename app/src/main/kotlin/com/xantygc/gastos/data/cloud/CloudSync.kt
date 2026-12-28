@@ -81,15 +81,18 @@ class CloudSync(
         dao.sharedGroupIds(uid).distinctUntilChanged().collectLatest { ids ->
             coroutineScope {
                 ids.forEach { groupId ->
-                    launch { receive(groupId, MovementKind.EXPENSE) }
-                    launch { receive(groupId, MovementKind.SETTLEMENT) }
+                    MovementKind.entries.forEach { launch { receive(groupId, it) } }
                 }
             }
         }
 
     private suspend fun receive(groupId: String, kind: MovementKind) {
         val shared = dao.sharedGroup(groupId) ?: return
-        val cursor = if (kind == MovementKind.EXPENSE) shared.expensesCursor else shared.settlementsCursor
+        val cursor = when (kind) {
+            MovementKind.EXPENSE -> shared.expensesCursor
+            MovementKind.SETTLEMENT -> shared.settlementsCursor
+            MovementKind.CHANGE -> shared.changesCursor
+        }
         // Dos cambios casi simultáneos pueden llegar en otro orden: se repite el último minuto.
         val since = Timestamp(Date(maxOf(0, cursor - 60_000)))
         val changes = firestore.collection(GROUPS).document(groupId).collection(kind.collection)
@@ -109,6 +112,7 @@ class CloudSync(
                 dao.applyExpense(it.toEntity(groupId), it.partEntities(), updatedAt)
             }
             MovementKind.SETTLEMENT -> dao.applySettlement(document.toSettlement().toEntity(groupId), updatedAt)
+            MovementKind.CHANGE -> dao.applyChange(document.toExpenseChange().toEntity(groupId), updatedAt)
         }
     }
 
@@ -139,6 +143,7 @@ class CloudSync(
             me?.let { dao.expense(item.movementId)?.toDomain()?.toDocument(updatedBy = it) }
         }
         MovementKind.SETTLEMENT -> dao.settlement(item.movementId)?.toDomain()?.toDocument()
+        MovementKind.CHANGE -> dao.change(item.movementId)?.toDomain()?.toDocument()
     }
 
     /**
@@ -156,6 +161,7 @@ class CloudSync(
         get() = when (this) {
             MovementKind.EXPENSE -> EXPENSES
             MovementKind.SETTLEMENT -> SETTLEMENTS
+            MovementKind.CHANGE -> CHANGES
         }
 }
 

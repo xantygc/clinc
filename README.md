@@ -2,7 +2,7 @@
 
 App Android gratuita y sin anuncios para llevar gastos compartidos en pareja o en familia: se apunta un gasto a mano o con la foto del ticket, se reparte y la app dice quién debe a quién. Las liquidaciones solo se registran (la app no mueve dinero) y las confirma la otra parte del pago.
 
-Estado: se pueden crear grupos, apuntar y editar gastos con cualquier reparto, ver quién debe a quién y registrar y confirmar pagos. Un grupo empieza solo en el móvil; al invitar a alguien pasa a ser **compartido**: cada persona entra con su cuenta, desde su móvil, y confirma sus propios pagos. Aún no hay escaneo de tickets, historial de cambios ni filtros. La especificación completa está en el documento de requisitos y arquitectura del proyecto.
+Estado: se pueden crear grupos, apuntar y editar gastos con cualquier reparto, ver quién debe a quién y registrar y confirmar pagos. Un grupo empieza solo en el móvil; al invitar a alguien pasa a ser **compartido**: cada persona entra con su cuenta, desde su móvil, y confirma sus propios pagos. Se puede escanear un ticket (el texto se lee en el móvil y la foto no sale de él), cada gasto guarda su historial de cambios y la lista se filtra por mes, categoría y persona. La especificación completa está en el documento de requisitos y arquitectura del proyecto.
 
 ## Estructura
 
@@ -28,6 +28,14 @@ La app siempre lee y escribe en la base de datos del móvil, con o sin conexión
 - **Invitar.** Cada código vale para una persona concreta del grupo, una sola vez y durante 7 días.
 
 No hay servidor propio, así que lo que un miembro no debe poder hacer, como confirmar su propio pago, lo impiden las reglas de `firebase/firestore.rules`. Hay una excepción: al empezar a compartir se suben también los gastos y pagos que otros apuntaron en ese mismo móvil, y eso solo se admite mientras nadie más ha entrado.
+
+## Escaneo de tickets
+
+`Receipts` abre el escáner de documentos de Google (recorta y endereza, y deja elegir una foto de la galería; si el móvil no lo admite, se usa el selector de fotos), lee el texto con ML Kit y `readTicket` (en `domain`, probado) propone importe, fecha y comercio. Es solo una propuesta: nada se guarda hasta pulsar Guardar y la pantalla avisa de lo que no se ha leído con seguridad. La foto se guarda en la carpeta privada de la app, nunca en la nube ni en copias de seguridad, así que los demás miembros ven los datos del gasto pero no la imagen. Las reglas de lectura se ajustaron con tickets de ejemplo escritos a mano: falta medirlas con 50 tickets reales.
+
+## Historial de cambios
+
+Cada alta, cambio o borrado de un gasto anota quién, cuándo y el valor anterior y el nuevo de cada dato. Se guarda con el gasto, en la misma transacción, y viaja por la misma bandeja de salida; las reglas solo dejan añadir y cada persona firma lo suyo.
 
 Para conectar la app con Firebase, sigue [`firebase/README.md`](firebase/README.md). Sin `app/google-services.json` compila y funciona igual, pero sin cuentas ni grupos compartidos.
 

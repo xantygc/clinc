@@ -12,6 +12,8 @@ import com.xantygc.gastos.data.local.GastosDatabase
 import com.xantygc.gastos.data.local.RoomGroupRepository
 import com.xantygc.gastos.data.local.RoomLedgerRepository
 import com.xantygc.gastos.data.local.RoomSessionRepository
+import com.xantygc.gastos.data.receipt.LocalReceipts
+import com.xantygc.gastos.data.receipt.Receipts
 import com.xantygc.gastos.domain.GroupRepository
 import com.xantygc.gastos.domain.LedgerRepository
 import com.xantygc.gastos.domain.SessionRepository
@@ -34,6 +36,8 @@ open class GastosApplication : Application() {
     val groupRepository: GroupRepository by lazy { cloud?.groups ?: RoomGroupRepository(database.groupDao()) }
     val ledgerRepository: LedgerRepository by lazy { RoomLedgerRepository(groupRepository, database.ledgerDao()) }
     val sessionRepository: SessionRepository by lazy { RoomSessionRepository(database.sessionDao()) }
+
+    open val receipts: Receipts by lazy { LocalReceipts(this) }
 
     /** Las pruebas lo sustituyen por el emulador. */
     protected open fun firebase(): Pair<FirebaseAuth, FirebaseFirestore>? =

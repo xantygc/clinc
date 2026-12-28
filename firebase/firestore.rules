@@ -155,6 +155,19 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'resolvedBy', 'resolvedAt', 'rejectionReason', 'updatedAt']);
       }
+
+      // Historial de los gastos: solo se añade, y cada cual firma lo suyo.
+      match /changes/{id} {
+        allow read: if isMember(group());
+        allow create: if isMember(group())
+          && request.resource.data.keys().hasOnly(['expenseId', 'by', 'at', 'action', 'fields', 'updatedAt'])
+          && isText(request.resource.data.expenseId, 100)
+          && (request.resource.data.by == me(group()) || onlyMe())
+          && request.resource.data.at is timestamp
+          && request.resource.data.action in ['CREATED', 'EDITED', 'DELETED']
+          && request.resource.data.fields is list && request.resource.data.fields.size() <= 10
+          && request.resource.data.updatedAt == request.time;
+      }
     }
 
     // El código es el identificador: solo se puede leer una invitación conociéndolo.

@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.xantygc.gastos.R
 import com.xantygc.gastos.domain.Expense
+import com.xantygc.gastos.domain.ExpenseFilter
 import com.xantygc.gastos.domain.MemberId
 import com.xantygc.gastos.domain.Settlement
 import com.xantygc.gastos.domain.sum
@@ -70,6 +72,8 @@ class HomeActions(
     val onSelectGroup: (String) -> Unit,
     val onActAs: (MemberId) -> Unit,
     val onNewExpense: () -> Unit,
+    val onScan: () -> Unit,
+    val onOpenHistory: () -> Unit,
     val onOpenExpense: (String) -> Unit,
     val onOpenBalances: () -> Unit,
     val onConfirm: (Settlement) -> Unit,
@@ -113,9 +117,9 @@ private fun Welcome(onNewGroup: () -> Unit, onJoin: (() -> Unit)?) {
 @Composable
 private fun GroupHome(state: GroupUiState.Ready, actions: HomeActions) {
     val current = state.current
-    val months = remember(current.ledger) {
-        current.ledger.expenses.filter { it.deletedAt == null }.groupBy { YearMonth.from(it.date) }
-    }
+    var filter by remember(current.group.id) { mutableStateOf(ExpenseFilter()) }
+    val expenses = remember(current.ledger) { current.ledger.expenses.filter { it.deletedAt == null } }
+    val months = remember(expenses, filter) { expenses.filter(filter::matches).groupBy { YearMonth.from(it.date) } }
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
         topBar = {
@@ -135,17 +139,22 @@ private fun GroupHome(state: GroupUiState.Ready, actions: HomeActions) {
         },
         floatingActionButton = {
             // La variante con parámetros text e icon oculta el texto a TalkBack.
-            ExtendedFloatingActionButton(actions.onNewExpense) {
-                Icon(painterResource(R.drawable.ic_add), contentDescription = null)
-                Spacer(Modifier.width(12.dp))
-                Text(stringResource(R.string.new_expense))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                SmallFloatingActionButton(actions.onScan) {
+                    Icon(painterResource(R.drawable.ic_camera), stringResource(R.string.scan_ticket))
+                }
+                ExtendedFloatingActionButton(actions.onNewExpense) {
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(R.string.new_expense))
+                }
             }
         },
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            // Hueco al final para que el botón flotante no tape el último gasto.
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
+            // Hueco al final para que los botones flotantes no tapen el último gasto.
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 152.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (current.group.sharing == null) {
@@ -162,8 +171,12 @@ private fun GroupHome(state: GroupUiState.Ready, actions: HomeActions) {
             }
             item { BalanceCard(current, actions.onOpenBalances) }
 
+            if (expenses.isNotEmpty()) {
+                item { FilterBar(current, expenses, filter) { filter = it } }
+            }
             if (months.isEmpty()) {
-                item { Text(stringResource(R.string.no_expenses), Modifier.padding(vertical = 24.dp)) }
+                val message = if (expenses.isEmpty()) R.string.no_expenses else R.string.no_matches
+                item { Text(stringResource(message), Modifier.padding(vertical = 24.dp)) }
             }
             months.forEach { (month, expenses) ->
                 item(key = month.toString()) { MonthHeader(month, expenses) }
@@ -206,6 +219,13 @@ private fun GroupSelector(state: GroupUiState.Ready, actions: HomeActions) {
                 onClick = {
                     open = false
                     actions.onNewGroup()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.history)) },
+                onClick = {
+                    open = false
+                    actions.onOpenHistory()
                 },
             )
             actions.sharing?.let { sharing ->

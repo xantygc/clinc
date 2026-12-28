@@ -24,8 +24,11 @@ data class Ledger(
 interface LedgerRepository {
     fun ledger(groupId: String): Flow<Ledger>
 
-    /** Crea el gasto o sustituye al que tenga el mismo identificador. */
-    suspend fun save(groupId: String, expense: Expense)
+    /** Historial de los gastos del grupo, de lo más reciente a lo más antiguo. */
+    fun history(groupId: String): Flow<List<ExpenseChange>>
+
+    /** Crea el gasto o sustituye al que tenga el mismo identificador, y anota el [change] a la vez. */
+    suspend fun save(groupId: String, expense: Expense, change: ExpenseChange? = null)
 
     /** Crea la liquidación o sustituye a la que tenga el mismo identificador. */
     suspend fun save(groupId: String, settlement: Settlement)

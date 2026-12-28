@@ -208,3 +208,19 @@ test("lo que ya había en el móvil solo se sube antes de que entre nadie más",
   await assertFails(setDoc(doc(as("uAna"), "groups/casa/expenses/2"), expense("luis", { updatedBy: "ana" })));
   await assertFails(setDoc(doc(as("uAna"), "groups/casa/settlements/3"), settlement(resolved("ana"))));
 });
+
+test("el historial solo se añade, y cada cual firma lo suyo", async () => {
+  await seed("groups/casa", group(shared));
+  const change = (by) => ({
+    expenseId: "1", by, at: Timestamp.now(), action: "EDITED",
+    fields: [{ field: "AMOUNT", before: "1000", after: "1200" }], updatedAt: serverTimestamp(),
+  });
+  const path = "groups/casa/changes/1";
+  await assertFails(setDoc(doc(as("uLuis"), path), change("ana")));
+  await assertFails(setDoc(doc(as("uOtro"), path), change("ana")));
+  await assertSucceeds(setDoc(doc(as("uLuis"), path), change("luis")));
+  await assertSucceeds(getDoc(doc(as("uAna"), path)));
+  await assertFails(getDoc(doc(as("uOtro"), path)));
+  await assertFails(updateDoc(doc(as("uLuis"), path), { action: "CREATED" }));
+  await assertFails(deleteDoc(doc(as("uLuis"), path)));
+});

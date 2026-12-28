@@ -8,6 +8,7 @@ import com.xantygc.gastos.domain.Member
 import com.xantygc.gastos.domain.MemberId
 import com.xantygc.gastos.domain.SplitError
 import com.xantygc.gastos.domain.SplitRule
+import com.xantygc.gastos.domain.Ticket
 import com.xantygc.gastos.domain.isValidAmount
 import com.xantygc.gastos.domain.sharesOf
 import com.xantygc.gastos.domain.validate
@@ -59,6 +60,13 @@ data class ExpenseForm(
             val rule = rule?.takeIf { it.validate(total) == null } ?: return null
             return ExpenseMoney.split(total, payer, rule)
         }
+
+    /** Rellena lo leído en el ticket. El concepto ya escrito se respeta. */
+    fun withTicket(ticket: Ticket) = copy(
+        amount = ticket.amount?.let { formatHundredths(it.value) } ?: amount,
+        date = ticket.date ?: date,
+        description = description.ifBlank { ticket.merchant.orEmpty() },
+    )
 
     fun toggleParticipant(id: MemberId) =
         copy(participants = if (id in participants) participants - id else participants + id)

@@ -3,8 +3,10 @@ package com.xantygc.gastos.ui.common
 import com.xantygc.gastos.domain.Cents
 import java.math.BigDecimal
 import java.text.NumberFormat
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Currency
@@ -20,6 +22,9 @@ fun Cents.format(): String = NumberFormat.getCurrencyInstance(spanish)
 fun LocalDate.formatShort(): String = format(DateTimeFormatter.ofPattern("d MMM", spanish))
 
 fun LocalDate.formatLong(): String = format(DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(spanish))
+
+fun Instant.formatDateTime(): String =
+    atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM yyyy, H:mm", spanish))
 
 fun YearMonth.formatTitle(): String =
     format(DateTimeFormatter.ofPattern("LLLL yyyy", spanish)).replaceFirstChar { it.titlecase(spanish) }
