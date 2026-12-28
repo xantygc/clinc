@@ -19,7 +19,10 @@ class TicketTest {
 
     @Test
     fun `supermercado con columnas e IVA`() = assertEquals(
-        Ticket(Cents(4321), amountIsSure = true, LocalDate.of(2026, 12, 23), "Mercadona"),
+        Ticket(
+            Cents(4321), amountIsSure = true, LocalDate.of(2026, 12, 23), "Mercadona",
+            items = listOf(TicketItem("Pan", Cents(120)), TicketItem("Leche", Cents(190))),
+        ),
         read(
             """
             MERCADONA, S.A.
@@ -40,7 +43,10 @@ class TicketTest {
 
     @Test
     fun `restaurante con subtotal, IVA incluido y entrega en efectivo`() = assertEquals(
-        Ticket(Cents(3650), amountIsSure = true, LocalDate.of(2026, 12, 5), "Bar La Esquina"),
+        Ticket(
+            Cents(3650), amountIsSure = true, LocalDate.of(2026, 12, 5), "Bar La Esquina",
+            items = listOf(TicketItem("Menú del día", Cents(3000))),
+        ),
         read(
             """
             Bar La Esquina
@@ -83,4 +89,32 @@ class TicketTest {
 
     @Test
     fun `una foto sin texto no propone nada`() = assertEquals(Ticket(), readTicket(emptyList(), today))
+
+    @Test
+    fun `las lineas son lo que hay antes del subtotal, con la cantidad y los precios de columna`() {
+        val items = read(
+            """
+            LA TASCA
+            3 CAÑAS | 1,50 | 4,50
+            RACION BRAVAS | 6,00 €
+            -- AGUA --  2,00
+            SUBTOTAL | 12,50
+            TOTAL | 12,50
+            """,
+        ).items
+        assertEquals(
+            listOf(TicketItem("Cañas", Cents(450)), TicketItem("Racion bravas", Cents(600)), TicketItem("Agua", Cents(200))),
+            items,
+        )
+    }
+
+    @Test
+    fun `sin total tambien salen las lineas y lo que va despues del total no es una linea`() {
+        assertEquals(listOf("Cafe", "Tostada"), read("CAFE | 1,50\nTOSTADA | 2,80").items.map { it.description })
+        val afterTotal = read("PAN | 1,20\nTOTAL | 1,20\nENTREGADO | 5,00\nPROPINA | 0,50")
+        assertEquals(listOf(TicketItem("Pan", Cents(120))), afterTotal.items)
+    }
+
+    @Test
+    fun `una foto de texto sin importes no tiene lineas`() = assertEquals(emptyList(), read("GRACIAS POR SU VISITA\nVUELVA PRONTO").items)
 }

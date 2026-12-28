@@ -10,7 +10,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -82,6 +85,8 @@ fun ExpenseScreen(
         }
         DateField(form.date) { onEdit { copy(date = it) } }
 
+        if (form.items.isNotEmpty()) ItemsSection(form, onEdit)
+
         SplitSection(form, onEdit)
 
         SectionTitle(stringResource(R.string.category))
@@ -125,6 +130,30 @@ fun ExpenseScreen(
             dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/** Las líneas leídas del ticket, para marcar quién ha tomado cada una y repartir según eso. */
+@Composable
+private fun ItemsSection(form: ExpenseForm, onEdit: (ExpenseForm.() -> ExpenseForm) -> Unit) {
+    SectionTitle(stringResource(R.string.ticket_items))
+    Text(stringResource(R.string.ticket_items_help), style = MaterialTheme.typography.bodyMedium)
+    form.items.forEachIndexed { index, item ->
+        Text(stringResource(R.string.ticket_item, item.description, item.amount.format()), style = MaterialTheme.typography.titleSmall)
+        val owners = form.ownersOf(index)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            form.candidates.forEach { member ->
+                FilterChip(member.id in owners, { onEdit { toggleItemOwner(index, member.id) } }, { Text(member.name) })
+            }
+        }
+    }
+    val total = form.total
+    if (total != null && form.itemsTotal != total) {
+        Text(
+            stringResource(R.string.ticket_items_differ, form.itemsTotal.format(), total.format()),
+            color = MaterialTheme.colorScheme.tertiary,
+        )
+    }
+    OutlinedButton({ onEdit { applyItems() } }, enabled = total != null) { Text(stringResource(R.string.ticket_items_apply)) }
 }
 
 @Composable

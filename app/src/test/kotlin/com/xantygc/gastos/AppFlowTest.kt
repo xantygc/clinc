@@ -12,6 +12,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -186,6 +187,27 @@ class AppFlowTest {
         compose.onNodeWithText("Dejar de repetir").performClick()
         compose.onAllNodesWithText("Dejar de repetir").onLast().performClick()
         waitFor("No has creado ningún gasto que se repita", substring = true)
+    }
+
+    @Test
+    fun `el reparto por defecto se calcula con los ingresos y se aplica a los gastos nuevos`() {
+        createGroup()
+        compose.onNodeWithContentDescription("Editar grupo").performClick()
+        waitFor("Repartir según los ingresos")
+
+        // Con el reparto a partes iguales solo hay una serie de campos con el nombre: los ingresos.
+        // El nombre de cada persona también es el texto de su campo de nombre: el de ingresos es el último.
+        compose.onAllNodesWithText("Ana").onLast().performScrollTo().performTextInput("2000")
+        compose.onAllNodesWithText("Luis").onLast().performScrollTo().performTextInput("1000")
+        compose.onNodeWithText("Calcular porcentajes").performScrollTo().performClick()
+        waitFor("66,67")
+        waitFor("33,33")
+        screenshot("13-reparto-por-ingresos")
+        compose.onNodeWithText("Guardar").performClick()
+        waitFor("Usas la app como Ana")
+
+        addExpense("100", "Compra")
+        waitFor("Luis te debe 33,33 €")
     }
 
     private fun createGroup() {

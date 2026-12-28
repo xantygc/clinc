@@ -3,7 +3,10 @@ package com.xantygc.gastos.ui.group
 import com.xantygc.gastos.domain.Group
 import com.xantygc.gastos.domain.Member
 import com.xantygc.gastos.domain.MemberId
+import com.xantygc.gastos.domain.Cents
 import com.xantygc.gastos.domain.SplitRule
+import com.xantygc.gastos.domain.percentFromIncomes
+import com.xantygc.gastos.ui.common.parseHundredths
 import com.xantygc.gastos.ui.common.formatHundredths
 import com.xantygc.gastos.ui.common.parseValues
 import com.xantygc.gastos.ui.common.withValue
@@ -18,6 +21,8 @@ data class GroupForm(
     val maxMembers: Int = Group.MIN_MEMBERS,
     val byPercent: Boolean = false,
     val percents: Map<MemberId, String> = emptyMap(),
+    /** Ingresos escritos para calcular los porcentajes. Nunca se guardan: solo viven mientras se edita. */
+    val incomes: Map<MemberId, String> = emptyMap(),
 ) {
     private val ids get() = members.map { it.id }
 
@@ -48,10 +53,32 @@ data class GroupForm(
 
     fun addMember() = if (canAddMember) copy(members = members + newMember()) else this
 
-    fun removeMember(id: MemberId) = copy(members = members.filterNot { it.id == id }, percents = percents - id)
+    fun removeMember(id: MemberId) =
+        copy(members = members.filterNot { it.id == id }, percents = percents - id, incomes = incomes - id)
 
     fun withPercent(id: MemberId, text: String) =
         copy(percents = percents.withValue(id, text, ids, SplitRule.Percent.WHOLE.toLong()))
+
+    fun withIncome(id: MemberId, text: String) = copy(incomes = incomes + (id to text))
+
+    /** Porcentajes en proporción a los ingresos escritos, o `null` si falta alguno o no se entiende. */
+    private val fromIncomes: SplitRule.Percent?
+        get() {
+            val values = members.map { member -> parseHundredths(incomes[member.id].orEmpty())?.let { member.id to Cents(it) } }
+            return if (values.any { it == null }) null else percentFromIncomes(values.filterNotNull().toMap())
+        }
+
+    val canApplyIncomes: Boolean get() = fromIncomes != null
+
+    /** Rellena los porcentajes con el reparto por ingresos y borra los ingresos escritos. */
+    fun applyIncomes(): GroupForm {
+        val percent = fromIncomes ?: return this
+        return copy(
+            byPercent = true,
+            percents = percent.basisPoints.mapValues { formatHundredths(it.value.toLong()) },
+            incomes = emptyMap(),
+        )
+    }
 
     fun withByPercent(enabled: Boolean) = copy(
         byPercent = enabled,

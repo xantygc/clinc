@@ -10,7 +10,9 @@ import com.xantygc.gastos.data.local.RoomGroupRepository
 import com.xantygc.gastos.data.local.RoomLedgerRepository
 import com.xantygc.gastos.data.local.RoomSessionRepository
 import com.xantygc.gastos.data.receipt.Receipts
+import com.xantygc.gastos.ana
 import com.xantygc.gastos.domain.Cents
+import com.xantygc.gastos.luis
 import com.xantygc.gastos.domain.TextLine
 import com.xantygc.gastos.ui.CurrentGroupSource
 import java.io.File
@@ -88,6 +90,38 @@ class ScanTest {
         val saved = runBlocking { ledgers.ledger(couple.id).first().expenses.single() }
         assertEquals(Cents(4312), saved.money.total)
         assertEquals(1, runBlocking { ledgers.history(couple.id).first() }.size)
+    }
+
+    @Test
+    fun `las lineas del ticket permiten repartir lo que ha tomado cada uno`() {
+        val photo = File.createTempFile("ticket", ".jpg").apply { writeText("jpg") }
+        val receipts = FakeReceipts(
+            lines("BAR PEPE", "27/12/2026", "PIZZA 12,00", "CERVEZA 4,00", "POSTRE 3,00", "TOTAL 19,00"),
+            photo,
+        )
+        val viewModel = viewModel(receipts)
+        wait { viewModel.state.value.form }
+
+        viewModel.scan(Uri.parse("content://foto"))
+        val form = assertNotNull(wait { viewModel.state.value.takeIf { it.receipt.photo != null } }.form)
+        assertEquals(listOf("Pizza", "Cerveza", "Postre"), form.items.map { it.description })
+        assertEquals(form.total, form.itemsTotal)
+
+        // La pizza es de Ana, la cerveza de Luis y el postre se comparte.
+        viewModel.edit { toggleItemOwner(0, luis) }
+        viewModel.edit { toggleItemOwner(1, ana) }
+        val split = assertNotNull(viewModel.state.value.form)
+        assertEquals(SplitMode.EXACT, split.mode)
+        assertEquals(mapOf(ana to Cents(1350), luis to Cents(550)), split.money?.shares)
+
+        // Una línea no se queda nunca sin nadie.
+        assertEquals(split, split.toggleItemOwner(0, ana))
+
+        viewModel.save()
+        wait { viewModel.state.value.takeIf { it.done } }
+        val saved = runBlocking { ledgers.ledger(couple.id).first().expenses.single() }
+        assertEquals(mapOf(ana to Cents(1350), luis to Cents(550)), saved.money.shares)
+        assertEquals(Cents(1900), saved.money.total)
     }
 
     @Test

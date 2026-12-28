@@ -118,6 +118,92 @@ class SplitRuleTest {
             }
         }
     }
+
+    @Test
+    fun `por ingresos quien gana el doble paga el doble`() {
+        assertEquals(
+            SplitRule.Percent(mapOf(ana to 6667, luis to 3333)),
+            percentFromIncomes(mapOf(ana to Cents(200_000), luis to Cents(100_000))),
+        )
+        assertEquals(
+            SplitRule.Percent(mapOf(ana to 5000, luis to 5000)),
+            percentFromIncomes(mapOf(ana to Cents(180_000), luis to Cents(180_000))),
+        )
+    }
+
+    @Test
+    fun `por ingresos los porcentajes suman siempre cien aunque haya restos`() {
+        val random = Random(7)
+        repeat(500) {
+            val incomes = listOf(ana, luis, marta).take(random.nextInt(1, 4)).associateWith { Cents(random.nextLong(1, 5_000_000)) }
+            val percent = percentFromIncomes(incomes)!!
+            assertEquals(SplitRule.Percent.WHOLE, percent.basisPoints.values.sum())
+            assertNull(percent.validate(Cents(1000)))
+        }
+    }
+
+    @Test
+    fun `por ingresos tres personas iguales dejan la centesima sobrante a la primera por identificador`() {
+        assertEquals(
+            SplitRule.Percent(mapOf(ana to 3334, luis to 3333, marta to 3333)),
+            percentFromIncomes(mapOf(luis to Cents(100), marta to Cents(100), ana to Cents(100))),
+        )
+    }
+
+    @Test
+    fun `por ingresos alguien sin ingresos paga cero y sin ningun ingreso no hay reparto`() {
+        assertEquals(
+            SplitRule.Percent(mapOf(ana to 10_000, luis to 0)),
+            percentFromIncomes(mapOf(ana to Cents(150_000), luis to Cents.ZERO)),
+        )
+        assertNull(percentFromIncomes(mapOf(ana to Cents.ZERO, luis to Cents.ZERO)))
+        assertNull(percentFromIncomes(emptyMap()))
+        assertNull(percentFromIncomes(mapOf(ana to Cents(-1), luis to Cents(5))))
+        assertNull(percentFromIncomes(mapOf(ana to Cents(Cents.MAX_AMOUNT.value + 1))))
+    }
+
+    @Test
+    fun `por lineas cada persona paga lo suyo y lo compartido a partes iguales`() {
+        // Ana: pizza (12,00) y mitad de postre (3,00); Luis: cerveza (4,00) y mitad de postre.
+        val rule = splitByItems(
+            total = Cents(1900),
+            items = listOf(Cents(1200), Cents(400), Cents(300)),
+            owners = mapOf(0 to setOf(ana), 1 to setOf(luis)),
+            everyone = setOf(ana, luis),
+        )!!
+        assertEquals(SplitRule.Exact(mapOf(ana to Cents(1350), luis to Cents(550))), rule)
+        assertNull(rule.validate(Cents(1900)))
+    }
+
+    @Test
+    fun `por lineas la diferencia con el total se reparte en proporcion`() {
+        // Las líneas suman 10,00 y el ticket 11,00 (propina): cada uno paga su parte más su 10 %.
+        val rule = splitByItems(Cents(1100), listOf(Cents(600), Cents(400)), mapOf(0 to setOf(ana), 1 to setOf(luis)), setOf(ana, luis))!!
+        assertEquals(mapOf(ana to Cents(660), luis to Cents(440)), rule.amounts)
+    }
+
+    @Test
+    fun `por lineas las cuotas suman siempre el total y no hay dueno vacio`() {
+        val random = Random(11)
+        val people = listOf(ana, luis, marta)
+        repeat(500) {
+            val items = List(random.nextInt(1, 8)) { Cents(random.nextLong(1, 20_000)) }
+            val owners = items.indices.associateWith { people.filter { random.nextBoolean() }.toSet() }
+            val total = Cents(random.nextLong(1, 100_000))
+            val rule = splitByItems(total, items, owners, people.toSet())!!
+            assertEquals(total, rule.amounts.values.sum())
+            assertNull(rule.validate(total))
+        }
+    }
+
+    @Test
+    fun `por lineas sin lineas, sin personas o con un importe invalido no hay reparto`() {
+        val both = setOf(ana, luis)
+        assertNull(splitByItems(Cents(1000), emptyList(), emptyMap(), both))
+        assertNull(splitByItems(Cents(1000), listOf(Cents(500)), emptyMap(), emptySet()))
+        assertNull(splitByItems(Cents.ZERO, listOf(Cents(500)), emptyMap(), both))
+        assertNull(splitByItems(Cents(1000), listOf(Cents.ZERO), emptyMap(), both))
+    }
 }
 
 /** Porcentajes aleatorios que suman exactamente el 100 %. */
